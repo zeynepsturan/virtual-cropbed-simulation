@@ -1,0 +1,601 @@
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+
+import java.io.File;
+
+public class MainScreenView {
+
+    // ---------- PALET ----------
+    private static final String BG = AppStyles.BG;
+    private static final String BG_DEEP = AppStyles.BG_DEEP;
+    private static final String SURFACE = AppStyles.SURFACE;
+    private static final String SURFACE_2 = AppStyles.SURFACE_2;
+    private static final String BORDER = AppStyles.BORDER;
+    private static final String TEXT = AppStyles.TEXT;
+    private static final String MUTED = AppStyles.MUTED;
+    private static final String LIME = AppStyles.LIME;
+    private static final String WATER = AppStyles.WATER;
+    private static final String AMBER_BG = AppStyles.AMBER_BG;
+    private static final String AMBER = AppStyles.AMBER;
+
+    private StackPane overlayRoot;
+    private AddPlantDialog plantDialog;
+    private WeatherSettingsDialog weatherDialog;
+    private ConfirmationDialog confirmationDialog;
+    private BorderPane mainLayout;
+    private WelcomeScreenView welcomeScreen;
+    
+    // Bütün Sayfalar
+    private BorderPane cardGardenPage;
+    private BorderPane topDownGardenPage;
+    private PlantWikiView wikiView;
+    private HarvestHistoryView harvestHistoryView;
+
+    private TopDownGardenView topDownGardenView;
+    private int lastTargetBedIdx = -1;
+    private int lastTargetSlotIdx = -1;
+    
+    private FlowPane bedsContainer;
+    private Label statusLabel;
+
+    public MainScreenView() {
+        createUI();
+    }
+
+    public Parent getRoot() {
+        return overlayRoot;
+    }
+
+    private void createUI() {
+        mainLayout = new BorderPane();
+        mainLayout.setPrefSize(1000, 650);
+        mainLayout.setStyle("-fx-background-color: " + BG + ";");
+
+        // Sayfa Yapıları
+        cardGardenPage = createCardGardenPage();
+        topDownGardenPage = createTopDownGardenPage();
+        wikiView = new PlantWikiView();
+
+        mainLayout.setTop(createHeader());
+        mainLayout.setCenter(topDownGardenPage);
+
+        boolean hasSavedGarden = true; // Şimdilik kayıt var varsayıyoruz
+        int savedDay = 75;
+
+        welcomeScreen = new WelcomeScreenView(
+            hasSavedGarden,
+            savedDay,
+            () -> welcomeScreen.setVisible(false),
+            () -> {
+                confirmationDialog.showCreateNewBackyardConfirmation(
+                    () -> confirmationDialog.setVisible(false)
+                );
+                confirmationDialog.setVisible(true);
+                confirmationDialog.toFront();
+            }
+        );
+
+        // 1. Bitki Ekleme Pop-up Diyaloğu
+        plantDialog = new AddPlantDialog(
+            () -> hideAddPlantPopup(),
+            (plantName) -> {
+                if (lastTargetBedIdx != -1 && lastTargetSlotIdx != -1) {
+                    topDownGardenView.addPlantToSlot(lastTargetBedIdx, lastTargetSlotIdx, plantName);
+                }
+                hideAddPlantPopup();
+            }
+        );
+        plantDialog.setVisible(false);
+
+        // 2. Hava Durumu Pop-up Diyaloğu
+        weatherDialog = new WeatherSettingsDialog(
+            () -> weatherDialog.setVisible(false),
+            (sunny, cloudy, rainy, offset) -> {
+                System.out.println("Weather Updated: Sunny=" + sunny + "%, Cloudy=" + cloudy + "%, Rainy=" + rainy + "%, Offset=" + offset);
+                weatherDialog.setVisible(false);
+            }
+        );
+        weatherDialog.setVisible(false);
+
+        // 3. Çift Onay / Riskli İşlem Pop-up Diyaloğu
+        confirmationDialog = new ConfirmationDialog(
+            () -> confirmationDialog.setVisible(false)
+        );
+        confirmationDialog.setVisible(false);
+
+        harvestHistoryView = new HarvestHistoryView(() -> {
+            // Back to garden butonuna basılınca Top-Down sayfasına döner
+            mainLayout.setCenter(topDownGardenPage);
+        });
+
+        overlayRoot = new StackPane(mainLayout, plantDialog, weatherDialog, confirmationDialog, welcomeScreen);
+        StackPane.setAlignment(welcomeScreen, Pos.CENTER);
+        StackPane.setAlignment(plantDialog, Pos.CENTER);
+        StackPane.setAlignment(weatherDialog, Pos.CENTER);
+        StackPane.setAlignment(confirmationDialog, Pos.CENTER);
+    }
+
+    // --- 1. HEADER: SEKMELER ---
+    private HBox createHeader() {
+        HBox header = new HBox(4);
+        header.setPadding(new Insets(0, 20, 0, 20));
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setStyle("-fx-background-color: " + BG + "; -fx-border-color: " + BORDER + "; -fx-border-width: 0 0 1 0;");
+
+        ToggleGroup tabGroup = new ToggleGroup();
+        
+        ToggleButton topDownTab = createTab("🗺  Top-Down Grid", tabGroup);
+        ToggleButton cardGardenTab = createTab("🌱  Card View", tabGroup);
+        ToggleButton wikiTab = createTab("📖  Plant Wiki", tabGroup);
+        
+        topDownTab.setSelected(true);
+
+        topDownTab.setOnAction(e -> mainLayout.setCenter(topDownGardenPage));
+        cardGardenTab.setOnAction(e -> mainLayout.setCenter(cardGardenPage));
+        wikiTab.setOnAction(e -> mainLayout.setCenter(wikiView));
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label subtitle = new Label("Virtual Raised-Bed Crop Simulator");
+        subtitle.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
+
+        header.getChildren().addAll(topDownTab, cardGardenTab, wikiTab, spacer, subtitle);
+        return header;
+    }
+
+    // Top-Down Görünümlü Sayfa
+    private BorderPane createTopDownGardenPage() {
+    BorderPane page = new BorderPane();
+    page.setTop(createControls());
+    page.setLeft(createSidebar());
+    
+    topDownGardenView = new TopDownGardenView();
+    
+    // Boş bir slota tıklandığında AddPlantDialog açılır
+    topDownGardenView.setOnSlotClickCallback((bedName, currentCount, maxCapacity, bedIdx, slotIdx) -> {
+        this.lastTargetBedIdx = bedIdx;
+        this.lastTargetSlotIdx = slotIdx;
+        showAddPlantPopup(bedName, currentCount, maxCapacity);
+    });
+
+    page.setCenter(topDownGardenView);
+    page.setBottom(createStatusBar());
+    return page;
+}
+
+    // Kart Görünümlü Sayfa
+    private BorderPane createCardGardenPage() {
+        BorderPane page = new BorderPane();
+        page.setTop(createControls());
+        page.setLeft(createSidebar());
+        page.setCenter(createCenterGrid());
+        page.setBottom(createStatusBar());
+        return page;
+    }
+
+    // --- KONTROL BARI ---
+    private VBox createControls() {
+        HBox controls = new HBox(10);
+        controls.setPadding(new Insets(12, 20, 8, 20));
+        controls.setAlignment(Pos.CENTER_LEFT);
+
+        Label dayBadge = createBadge("●  Day 75  RUNNING", LIME, BG);
+        Label weatherBadge = createBadge("☀  SUNNY 27°C  NORMAL", AMBER_BG, AMBER);
+
+        Region spacer2 = new Region();
+        HBox.setHgrow(spacer2, Priority.ALWAYS);
+
+        ToggleGroup speedGroup = new ToggleGroup();
+        ToggleButton speed1x = createSpeedButton("1x", speedGroup);
+        ToggleButton speed2x = createSpeedButton("2x", speedGroup);
+        ToggleButton speed4x = createSpeedButton("4x", speedGroup);
+        speed1x.setSelected(true);
+        HBox speedBox = new HBox(4, speed1x, speed2x, speed4x);
+
+        Button pauseBtn = createPrimaryButton("⏸  Pause");
+        Button addDayBtn = createGhostButton("+1 Day");
+        Button resetBtn = createGhostButton("⟲  Reset");
+
+        // RESET Butonuna Çift Onay Diyaloğunu Bağlama
+        resetBtn.setOnAction(e -> showResetConfirmationDialog());
+
+        controls.getChildren().addAll(dayBadge, weatherBadge, spacer2, speedBox, pauseBtn, addDayBtn, resetBtn);
+
+        HBox nav = new HBox(8);
+        nav.setPadding(new Insets(4, 20, 12, 20));
+        nav.setAlignment(Pos.CENTER_LEFT);
+        nav.setStyle("-fx-border-color: " + BORDER + "; -fx-border-width: 0 0 1 0;");
+
+        Button weatherSettingsBtn = createLinkButton("⚙  Weather settings");
+        weatherSettingsBtn.setOnAction(e -> weatherDialog.setVisible(true));
+
+        Button harvestHistoryBtn = createLinkButton("🕘  Harvest history");
+        harvestHistoryBtn.setOnAction(e -> mainLayout.setCenter(harvestHistoryView));
+
+        Region spacer3 = new Region();
+        HBox.setHgrow(spacer3, Priority.ALWAYS);
+        Button saveBtn = createLinkButton("💾  Save");
+        Button loadBtn = createLinkButton("📂  Load");
+
+        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, spacer3, saveBtn, loadBtn);
+
+        return new VBox(controls, nav);
+    }
+
+    // --- TETİKLEYİCİ POP-UP METODLARI ---
+    
+    // Reset Onayı Tetikleyici (Resim 1)
+    public void showResetConfirmationDialog() {
+        confirmationDialog.showResetConfirmation(() -> {
+            System.out.println("Simulation Reset Confirmed!");
+            confirmationDialog.setVisible(false);
+            // Buraya simülasyonu sıfırlama mantığı bağlanacak
+        });
+        confirmationDialog.setVisible(true);
+    }
+
+    // Yatak Silme Onayı Tetikleyici (Resim 2)
+    public void showRemoveBedConfirmationDialog(String bedName, Runnable onRemove) {
+        confirmationDialog.showRemoveBedConfirmation(bedName, () -> {
+            System.out.println(bedName + " Removed!");
+            confirmationDialog.setVisible(false);
+            onRemove.run();
+        });
+        confirmationDialog.setVisible(true);
+    }
+
+    // Hasat Edilemez Uyarısı Tetikleyici (Resim 3)
+    public void showCannotHarvestDialog(String plantName, String bedName, int daysLeft) {
+        confirmationDialog.showCannotHarvestWarning(plantName, bedName, daysLeft, () -> {
+            confirmationDialog.setVisible(false);
+        });
+        confirmationDialog.setVisible(true);
+    }
+
+    public void showAddPlantPopup(String bedName, int current, int capacity) {
+        plantDialog.setBedInfo(bedName, current, capacity);
+        plantDialog.setVisible(true);
+    }
+
+    public void hideAddPlantPopup() {
+        plantDialog.setVisible(false);
+    }
+
+    // --- SOL MENÜ ---
+    private VBox createSidebar() {
+        VBox sidebar = new VBox(8);
+        sidebar.setPrefWidth(200);
+        sidebar.setPadding(new Insets(18, 16, 16, 16));
+        sidebar.setStyle("-fx-background-color: " + BG + "; -fx-border-color: " + BORDER + "; -fx-border-width: 0 1 0 0;");
+
+        Label toolsTitle = createSectionTitle("TOOLS");
+
+        ToggleGroup toolGroup = new ToggleGroup();
+        ToggleButton wateringCan = createToolButtonWithImage("assets/watering_can_icon.png", "Watering Can", toolGroup);
+        ToggleButton fertilizer  = createToolButtonWithImage("assets/fertilizer_tool_icon.png", "Fertilizer", toolGroup);
+        ToggleButton soilTiller  = createToolButtonWithImage("assets/soil_tiller_icon.png", "Soil Tiller", toolGroup);
+        ToggleButton pestControl = createToolButtonWithImage("assets/pest_control_tool_icon.png", "Pest Control", toolGroup);
+        ToggleButton harvesting  = createToolButtonWithImage("assets/harvesting_tool_icon.png", "Harvesting", toolGroup);
+        wateringCan.setSelected(true);
+
+        wateringCan.setOnAction(e -> updateStatus("Watering Can selected - click a bed to water it."));
+        fertilizer.setOnAction(e -> updateStatus("Fertilizer selected - click a bed to fertilize it."));
+        soilTiller.setOnAction(e -> updateStatus("Soil Tiller selected - click a bed to till the soil."));
+        pestControl.setOnAction(e -> updateStatus("Pest Control selected - click a bed to treat pests."));
+        harvesting.setOnAction(e -> updateStatus("Harvesting selected - click a bed to harvest."));
+
+        Region sep = new Region();
+        sep.setMinHeight(1);
+        sep.setMaxHeight(1);
+        sep.setStyle("-fx-background-color: " + BORDER + ";");
+        VBox.setMargin(sep, new Insets(10, 0, 6, 0));
+
+        Label backyardTitle = createSectionTitle("BACKYARD");
+        Button addBedBtn = createSidebarAction("+  Add Bed");
+        Button newBackyardBtn = createSidebarAction("New Backyard");
+
+        sidebar.getChildren().addAll(
+            toolsTitle, wateringCan, fertilizer, soilTiller, pestControl, harvesting,
+            sep,
+            backyardTitle, addBedBtn, newBackyardBtn
+        );
+        return sidebar;
+    }
+
+    // --- ESKİ KARTLI ORTA ALAN ---
+    private ScrollPane createCenterGrid() {
+        bedsContainer = new FlowPane(16, 16);
+        bedsContainer.setPadding(new Insets(20));
+        bedsContainer.setStyle("-fx-background-color: " + BG_DEEP + ";");
+
+        bedsContainer.getChildren().add(createBedCard("Bed 1", 1, 5, 0.60, 0.80));
+        bedsContainer.getChildren().add(createBedCard("Bed 2", 1, 4, 0.45, 0.75));
+        bedsContainer.getChildren().add(createBedCard("Bed 3", 0, 4, 0.50, 0.85));
+        bedsContainer.getChildren().add(createBedCard("Bed 4", 2, 6, 0.55, 0.70));
+        bedsContainer.getChildren().add(createBedCard("Bed 5", 4, 4, 0.65, 0.88));
+        bedsContainer.getChildren().add(createAddBedCard());
+
+        ScrollPane scrollPane = new ScrollPane(bedsContainer);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setStyle("-fx-background: " + BG_DEEP + "; -fx-background-color: " + BG_DEEP + "; -fx-border-color: transparent;");
+        return scrollPane;
+    }
+
+    private VBox createBedCard(String title, int plants, int maxCapacity, double moisture, double quality) {
+        VBox card = new VBox(8);
+        card.setPrefSize(235, 170);
+        card.setPadding(new Insets(14));
+
+        String normal = "-fx-background-color: " + SURFACE + "; -fx-background-radius: 14px; "
+            + "-fx-border-color: " + BORDER + "; -fx-border-radius: 14px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + SURFACE_2 + "; -fx-background-radius: 14px; "
+            + "-fx-border-color: " + LIME + "; -fx-border-radius: 14px; -fx-cursor: hand;";
+        card.setStyle(normal);
+        card.setOnMouseEntered(e -> card.setStyle(hover));
+        card.setOnMouseExited(e -> card.setStyle(normal));
+
+        Label nameLabel = new Label(title);
+        nameLabel.setFont(Font.font("System", FontWeight.BOLD, 14));
+        nameLabel.setTextFill(Color.web(TEXT));
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+
+        HBox dots = new HBox(4);
+        dots.setAlignment(Pos.CENTER_RIGHT);
+        for (int i = 0; i < maxCapacity; i++) {
+            Region dot = new Region();
+            dot.setMinSize(9, 9);
+            dot.setMaxSize(9, 9);
+            dot.setStyle(i < plants
+                ? "-fx-background-color: " + LIME + "; -fx-background-radius: 5px;"
+                : "-fx-background-color: transparent; -fx-border-color: " + BORDER + "; -fx-border-radius: 5px; -fx-background-radius: 5px;");
+            dots.getChildren().add(dot);
+        }
+        HBox topRow = new HBox(6, nameLabel, sp, dots);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+
+        Label countLabel = new Label(plants + "/" + maxCapacity + " plants");
+        countLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 11px;");
+
+        Label mLabel = createStatLabel("💧 Moisture", (int) (moisture * 100));
+        ProgressBar mBar = createBar(moisture, WATER);
+
+        Label qLabel = createStatLabel("✦ Quality", (int) (quality * 100));
+        ProgressBar qBar = createBar(quality, LIME);
+
+        card.getChildren().addAll(topRow, countLabel, mLabel, mBar, qLabel, qBar);
+
+        card.setOnMouseClicked(event -> showAddPlantPopup(title, plants, maxCapacity));
+        return card;
+    }
+
+    private VBox createAddBedCard() {
+        VBox card = new VBox();
+        card.setPrefSize(235, 170);
+        card.setAlignment(Pos.CENTER);
+
+        String normal = "-fx-background-color: transparent; -fx-border-color: " + BORDER + "; "
+            + "-fx-border-style: dashed; -fx-border-width: 2px; -fx-border-radius: 14px; "
+            + "-fx-background-radius: 14px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + AppStyles.LIME_WASH + "; -fx-border-color: " + LIME + "; "
+            + "-fx-border-style: dashed; -fx-border-width: 2px; -fx-border-radius: 14px; "
+            + "-fx-background-radius: 14px; -fx-cursor: hand;";
+        card.setStyle(normal);
+
+        Label addLabel = new Label("+  Add Bed");
+        addLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-weight: bold; -fx-font-size: 13px;");
+        card.getChildren().add(addLabel);
+
+        card.setOnMouseEntered(e -> { card.setStyle(hover); addLabel.setStyle("-fx-text-fill: " + LIME + "; -fx-font-weight: bold; -fx-font-size: 13px;"); });
+        card.setOnMouseExited(e -> { card.setStyle(normal); addLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-weight: bold; -fx-font-size: 13px;"); });
+        card.setOnMouseClicked(event -> showAddPlantPopup("New Bed", 0, 4));
+        return card;
+    }
+
+    // --- STATUS BAR ---
+    private HBox createStatusBar() {
+        HBox bar = new HBox();
+        bar.setPadding(new Insets(9, 20, 9, 20));
+        bar.setStyle("-fx-background-color: " + BG + "; -fx-border-color: " + BORDER + "; -fx-border-width: 1 0 0 0;");
+
+        statusLabel = new Label("WateringCan selected — click a bed to water it.");
+        statusLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+
+        Label harvest = new Label("Total harvest: 0.06 kg");
+        harvest.setStyle("-fx-text-fill: " + LIME + "; -fx-font-size: 12px; -fx-font-weight: bold;");
+
+        bar.getChildren().addAll(statusLabel, sp, harvest);
+        return bar;
+    }
+
+    // --- YARDIMCILAR ---
+    private Label createBadge(String text, String bgColor, String textColor) {
+        Label badge = new Label(text);
+        badge.setPadding(new Insets(6, 12, 6, 12));
+        badge.setStyle("-fx-background-color: " + bgColor + "; -fx-text-fill: " + textColor
+            + "; -fx-background-radius: 16px; -fx-font-weight: bold; -fx-font-size: 11px;");
+        return badge;
+    }
+
+    private Label createSectionTitle(String text) {
+        Label l = new Label(text);
+        l.setStyle("-fx-font-size: 11px; -fx-text-fill: " + MUTED + "; -fx-font-weight: bold; -fx-padding: 0 0 2 2;");
+        return l;
+    }
+
+    private Label createStatLabel(String name, int percent) {
+        Label l = new Label(name + "  " + percent + "%");
+        l.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 11px;");
+        return l;
+    }
+
+    private ProgressBar createBar(double value, String color) {
+        ProgressBar bar = new ProgressBar(value);
+        bar.setPrefWidth(207);
+        bar.setPrefHeight(8);
+        bar.setStyle("-fx-accent: " + color + "; -fx-control-inner-background: " + BORDER
+            + "; -fx-text-box-border: transparent; -fx-background-radius: 4px;");
+        return bar;
+    }
+
+    private ToggleButton createToolButton(String icon, String text, ToggleGroup group) {
+        return createToolButton(new Label(icon), text, group);
+    }
+
+    private ToggleButton createToolButtonWithImage(String imagePath, String text, ToggleGroup group) {
+        File imageFile = new File(imagePath);
+        if (!imageFile.isFile()) {
+            throw new IllegalStateException("Tool icon not found: " + imagePath);
+        }
+
+        Image image = new Image(imageFile.toURI().toString());
+        if (image.isError()) {
+            throw new IllegalStateException("Unable to load tool icon: " + imagePath, image.getException());
+        }
+
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(24);
+        imageView.setFitHeight(24);
+        imageView.setPreserveRatio(true);
+        return createToolButton(imageView, text, group);
+    }
+
+    private ToggleButton createToolButton(Node icon, String text, ToggleGroup group) {
+        ToggleButton btn = new ToggleButton(text);
+        btn.setGraphic(icon);
+        btn.setGraphicTextGap(8);
+        btn.setToggleGroup(group);
+        btn.setPrefWidth(168);
+        btn.setPrefHeight(40);
+        btn.setAlignment(Pos.CENTER_LEFT);
+        btn.setPadding(new Insets(0, 0, 0, 14));
+
+        String normal = "-fx-background-color: " + SURFACE + "; -fx-text-fill: " + TEXT
+            + "; -fx-background-radius: 10px; -fx-font-weight: bold; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + SURFACE_2 + "; -fx-text-fill: " + TEXT
+            + "; -fx-background-radius: 10px; -fx-font-weight: bold; -fx-cursor: hand;";
+        String selected = "-fx-background-color: " + LIME + "; -fx-text-fill: " + BG
+            + "; -fx-background-radius: 10px; -fx-font-weight: bold; -fx-cursor: hand;";
+
+        btn.setStyle(normal);
+        btn.setOnMouseEntered(e -> { if (!btn.isSelected()) btn.setStyle(hover); });
+        btn.setOnMouseExited(e -> btn.setStyle(btn.isSelected() ? selected : normal));
+        btn.selectedProperty().addListener((obs, was, is) -> btn.setStyle(is ? selected : normal));
+        btn.setStyle(btn.isSelected() ? selected : normal);
+
+        btn.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+            if (btn.isSelected()) e.consume();
+        });
+        return btn;
+    }
+
+    private ToggleButton createTab(String text, ToggleGroup group) {
+        ToggleButton tab = new ToggleButton(text);
+        tab.setToggleGroup(group);
+
+        String base = "-fx-background-color: transparent; -fx-background-radius: 0; -fx-font-size: 15px; "
+            + "-fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 16 18 13 18; "
+            + "-fx-border-width: 0 0 3 0; -fx-focus-color: transparent; -fx-faint-focus-color: transparent; ";
+        String normal = base + "-fx-text-fill: " + MUTED + "; -fx-border-color: transparent;";
+        String hover = base + "-fx-text-fill: " + TEXT + "; -fx-border-color: transparent;";
+        String selected = base + "-fx-text-fill: " + LIME + "; -fx-border-color: transparent transparent " + LIME + " transparent;";
+
+        tab.setStyle(normal);
+        tab.setOnMouseEntered(e -> { if (!tab.isSelected()) tab.setStyle(hover); });
+        tab.setOnMouseExited(e -> tab.setStyle(tab.isSelected() ? selected : normal));
+        tab.selectedProperty().addListener((obs, was, is) -> tab.setStyle(is ? selected : normal));
+        tab.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+            if (tab.isSelected()) e.consume();
+        });
+        return tab;
+    }
+
+    private ToggleButton createSpeedButton(String text, ToggleGroup group) {
+        ToggleButton btn = new ToggleButton(text);
+        btn.setToggleGroup(group);
+        btn.setPrefSize(40, 32);
+
+        String normal = "-fx-background-color: " + SURFACE + "; -fx-text-fill: " + MUTED
+            + "; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;";
+        String selected = "-fx-background-color: " + TEXT + "; -fx-text-fill: " + BG
+            + "; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;";
+
+        btn.setStyle(normal);
+        btn.selectedProperty().addListener((obs, was, is) -> btn.setStyle(is ? selected : normal));
+        btn.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+            if (btn.isSelected()) e.consume();
+        });
+        return btn;
+    }
+
+    private Button createPrimaryButton(String text) {
+        Button btn = new Button(text);
+        btn.setPadding(new Insets(7, 14, 7, 14));
+        String normal = "-fx-background-color: " + LIME + "; -fx-text-fill: " + BG
+            + "; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + AppStyles.LIME_HOVER + "; -fx-text-fill: " + BG
+            + "; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;";
+        btn.setStyle(normal);
+        btn.setOnMouseEntered(e -> btn.setStyle(hover));
+        btn.setOnMouseExited(e -> btn.setStyle(normal));
+        return btn;
+    }
+
+    private Button createGhostButton(String text) {
+        Button btn = new Button(text);
+        btn.setPadding(new Insets(7, 14, 7, 14));
+        String normal = "-fx-background-color: transparent; -fx-text-fill: " + TEXT
+            + "; -fx-border-color: " + BORDER + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + SURFACE_2 + "; -fx-text-fill: " + LIME
+            + "; -fx-border-color: " + LIME + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-cursor: hand;";
+        btn.setStyle(normal);
+        btn.setOnMouseEntered(e -> btn.setStyle(hover));
+        btn.setOnMouseExited(e -> btn.setStyle(normal));
+        return btn;
+    }
+
+    private Button createLinkButton(String text) {
+        Button btn = new Button(text);
+        btn.setPadding(new Insets(7, 12, 7, 12));
+        String normal = "-fx-background-color: transparent; -fx-text-fill: " + MUTED
+            + "; -fx-background-radius: 8px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + SURFACE + "; -fx-text-fill: " + TEXT
+            + "; -fx-background-radius: 8px; -fx-cursor: hand;";
+        btn.setStyle(normal);
+        btn.setOnMouseEntered(e -> btn.setStyle(hover));
+        btn.setOnMouseExited(e -> btn.setStyle(normal));
+        return btn;
+    }
+
+    private Button createSidebarAction(String text) {
+        Button btn = new Button(text);
+        btn.setPrefWidth(168);
+        btn.setPrefHeight(36);
+        String normal = "-fx-background-color: transparent; -fx-text-fill: " + TEXT
+            + "; -fx-border-color: " + BORDER + "; -fx-border-radius: 10px; -fx-background-radius: 10px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + SURFACE + "; -fx-text-fill: " + LIME
+            + "; -fx-border-color: " + LIME + "; -fx-border-radius: 10px; -fx-background-radius: 10px; -fx-cursor: hand;";
+        btn.setStyle(normal);
+        btn.setOnMouseEntered(e -> btn.setStyle(hover));
+        btn.setOnMouseExited(e -> btn.setStyle(normal));
+        return btn;
+    }
+
+    private void updateStatus(String message) {
+        statusLabel.setText(message);
+    }
+}
