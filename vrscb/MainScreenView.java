@@ -14,7 +14,9 @@ import javafx.scene.text.FontWeight;
 
 import javafx.animation.AnimationTimer;
 import vrscb.model.Backyard;
+import vrscb.model.GardenException;
 import vrscb.model.SimulationClock;
+import vrscb.model.SimulationSpeed;
 import vrscb.model.Weather;
 import vrscb.model.WeatherType;
 
@@ -59,7 +61,6 @@ public class MainScreenView {
     private int lastTargetSlotIdx = -1;
     
     private FlowPane bedsContainer;
-    private Label statusLabel;
 
     // ---------- MODEL ----------
     private final Backyard backyard;
@@ -70,6 +71,10 @@ public class MainScreenView {
     // so every live badge is kept in a list and refreshed together.
     private final List<Label> dayBadges = new ArrayList<>();
     private final List<Label> weatherBadges = new ArrayList<>();
+    private final List<Button> pauseButtons = new ArrayList<>();
+    private final List<Button> addDayButtons = new ArrayList<>();
+    private final List<ToggleButton> speedButtons = new ArrayList<>();
+    private final List<Label> statusLabels = new ArrayList<>();
 
     private static final Map<WeatherType, String> WEATHER_ICONS = new EnumMap<>(Map.of(
         WeatherType.SUNNY, "☀",
@@ -130,7 +135,40 @@ public class MainScreenView {
         refreshSimulationInfo();
     }
 
-    /** Copies the current day, state and weather from the model to the badges. */
+    // --- KONTROL BARI EYLEMLERİ (UC-14, UC-18) ---
+
+    /** FR-38: Pause while running, Resume while paused. */
+    private void togglePause() {
+        if (clock.isRunning()) {
+            clock.pause();
+            updateStatus("Simulation paused. Use +1 Day to advance one day at a time.");
+        } else {
+            clock.resume();
+            updateStatus("Simulation running at " + clock.getSpeed().getLabel() + ".");
+        }
+        refreshSimulationInfo();
+    }
+
+    /** FR-39: only allowed while paused; the model rejects it otherwise. */
+    private void advanceOneDay() {
+        try {
+            clock.advanceOneDay();
+            refreshSimulationInfo();
+            updateStatus("Advanced to day " + clock.getDay() + ".");
+        } catch (GardenException ex) {
+            updateStatus(ex.getMessage());
+        }
+    }
+
+    /** FR-37: the day in progress keeps its length; the new speed applies from the next day. */
+    private void changeSpeed(SimulationSpeed speed) {
+        clock.setSpeed(speed);
+        refreshSimulationInfo();
+        updateStatus("Speed set to " + speed.getLabel() + " (one day every "
+            + Math.round(speed.getSecondsPerDay()) + " s), starting from the next day.");
+    }
+
+    /** Copies the current day, state, weather and speed from the model to the controls. */
     private void refreshSimulationInfo() {
         String dayText = "●  Day " + clock.getDay() + "  " + clock.getState();
         boolean running = clock.isRunning();
@@ -142,6 +180,19 @@ public class MainScreenView {
         String weatherText = describeWeather(clock.getCurrentWeather());
         for (Label badge : weatherBadges) {
             badge.setText(weatherText);
+        }
+
+        String pauseText = running ? "⏸  Pause" : "▶  Resume";
+        for (Button btn : pauseButtons) {
+            btn.setText(pauseText);
+        }
+        // +1 Day only makes sense while paused (Figure 3-5).
+        for (Button btn : addDayButtons) {
+            btn.setDisable(running);
+        }
+        // Keeps the speed buttons of both pages in step with the model.
+        for (ToggleButton btn : speedButtons) {
+            btn.setSelected(btn.getUserData() == clock.getSpeed());
         }
     }
 
@@ -304,17 +355,25 @@ public class MainScreenView {
         Region spacer2 = new Region();
         HBox.setHgrow(spacer2, Priority.ALWAYS);
 
+        // One button per SimulationSpeed (FR-37); the speed travels in the button's userData.
         ToggleGroup speedGroup = new ToggleGroup();
-        ToggleButton speed1x = createSpeedButton("1x", speedGroup);
-        ToggleButton speed2x = createSpeedButton("2x", speedGroup);
-        ToggleButton speed4x = createSpeedButton("4x", speedGroup);
-        speed1x.setSelected(true);
-        HBox speedBox = new HBox(4, speed1x, speed2x, speed4x);
+        HBox speedBox = new HBox(4);
+        for (SimulationSpeed speed : SimulationSpeed.values()) {
+            ToggleButton speedBtn = createSpeedButton(speed.getLabel(), speedGroup);
+            speedBtn.setUserData(speed);
+            speedBtn.setOnAction(e -> changeSpeed(speed));
+            speedButtons.add(speedBtn);
+            speedBox.getChildren().add(speedBtn);
+        }
 
-        Button pauseBtn = createPrimaryButton("⏸  Pause");
+        Button pauseBtn = createPrimaryButton("");
         Button addDayBtn = createGhostButton("+1 Day");
         Button resetBtn = createGhostButton("⟲  Reset");
+        pauseButtons.add(pauseBtn);
+        addDayButtons.add(addDayBtn);
 
+        pauseBtn.setOnAction(e -> togglePause());
+        addDayBtn.setOnAction(e -> advanceOneDay());
         // RESET Butonuna Çift Onay Diyaloğunu Bağlama
         resetBtn.setOnAction(e -> showResetConfirmationDialog());
 
@@ -346,9 +405,11 @@ public class MainScreenView {
     // Reset Onayı Tetikleyici (Resim 1)
     public void showResetConfirmationDialog() {
         confirmationDialog.showResetConfirmation(() -> {
-            System.out.println("Simulation Reset Confirmed!");
             confirmationDialog.setVisible(false);
-            // Buraya simülasyonu sıfırlama mantığı bağlanacak
+            // FR-41: day 0, PAUSED; plants, pests and harvest history removed; beds kept.
+            backyard.reset();
+            refreshSimulationInfo();
+            updateStatus("Simulation reset to day 0. Press Resume to start again.");
         });
         confirmationDialog.setVisible(true);
     }
@@ -518,8 +579,9 @@ public class MainScreenView {
         bar.setPadding(new Insets(9, 20, 9, 20));
         bar.setStyle("-fx-background-color: " + BG + "; -fx-border-color: " + BORDER + "; -fx-border-width: 1 0 0 0;");
 
-        statusLabel = new Label("WateringCan selected — click a bed to water it.");
+        Label statusLabel = new Label("Watering Can selected - click a bed to water it.");
         statusLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
+        statusLabels.add(statusLabel);
 
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
@@ -709,6 +771,8 @@ public class MainScreenView {
     }
 
     private void updateStatus(String message) {
-        statusLabel.setText(message);
+        for (Label statusLabel : statusLabels) {
+            statusLabel.setText(message);
+        }
     }
 }
