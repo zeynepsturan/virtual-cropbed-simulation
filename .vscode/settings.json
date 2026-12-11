@@ -1,4 +1,8 @@
 {
+    "java.project.sourcePaths": [
+        "."
+    ],
+    "java.project.outputPath": "out",
     "java.project.referencedLibraries": [
         "lib/**/*.jar",
         "c:\\javafx-sdk-27.0.1\\lib\\javafx.base.jar",
@@ -11,6 +15,7 @@
         "c:\\javafx-sdk-27.0.1\\lib\\javafx-swt.jar",
         "c:\\javafx-sdk-27.0.1\\lib\\jdk.jsobject.jar",
         "c:\\javafx-sdk-27.0.1\\lib\\jfx.incubator.input.jar",
-        "c:\\javafx-sdk-27.0.1\\lib\\jfx.incubator.richtext.jar"
+        "c:\\javafx-sdk-27.0.1\\lib\\jfx.incubator.richtext.jar",
+        "c:\\javafx-sdk-21.0.9\\lib\\*.jar"
     ]
 }
