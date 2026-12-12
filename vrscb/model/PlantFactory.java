@@ -1,45 +1,42 @@
 package vrscb.model;
 
-import java.util.EnumMap;
-import java.util.Map;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Random;
 
-/** Creates a plant from a Species (used by the "Add Plant" dialog and the wiki). */
+/**
+ * Creates a plant from a Species (used by RaisedBed and the "Add Plant" dialog).
+ *
+ * The plant class of a species is found by its name: the class of Species.TOMATO is
+ * {@code vrscb.model.Tomato}. So a new species only needs a new class (NFR-10), one constant in
+ * {@link Species} and one row in {@link Config}; this factory is not changed.
+ */
 public final class PlantFactory {
-
-    /** Creates one plant; the constructor of each species class has the same shape. */
-    @FunctionalInterface
-    private interface Creator {
-        Plant create(SoilReader soil, Random random, PlantListener listener);
-    }
-
-    private static final Map<Species, Creator> CREATORS = new EnumMap<>(Species.class);
-
-    static {
-        CREATORS.put(Species.TOMATO, Tomato::new);
-        CREATORS.put(Species.PEPPER, Pepper::new);
-        CREATORS.put(Species.CUCUMBER, Cucumber::new);
-        CREATORS.put(Species.LETTUCE, Lettuce::new);
-        CREATORS.put(Species.SPINACH, Spinach::new);
-        CREATORS.put(Species.ARUGULA, Arugula::new);
-        CREATORS.put(Species.CARROT, Carrot::new);
-        CREATORS.put(Species.RADISH, Radish::new);
-        CREATORS.put(Species.BEET, Beet::new);
-        CREATORS.put(Species.BEAN, Bean::new);
-        CREATORS.put(Species.PEA, Pea::new);
-        CREATORS.put(Species.BASIL, Basil::new);
-        CREATORS.put(Species.MINT, Mint::new);
-        CREATORS.put(Species.PARSLEY, Parsley::new);
-        CREATORS.put(Species.BROCCOLI, Broccoli::new);
-        CREATORS.put(Species.CAULIFLOWER, Cauliflower::new);
-        CREATORS.put(Species.CABBAGE, Cabbage::new);
-    }
 
     private PlantFactory() {
     }
 
+    /**
+     * Creates one plant of the species in the SEED stage.
+     *
+     * @throws IllegalArgumentException if the species is null
+     * @throws IllegalStateException    if the class of the species is missing or has the wrong constructor
+     */
     public static Plant create(Species species, SoilReader soil, Random random, PlantListener listener) {
-        return CREATORS.get(species).create(soil, random, listener);
+        if (species == null) {
+            throw new IllegalArgumentException("species must not be null");
+        }
+        String className = PlantFactory.class.getPackageName() + "." + species.getDisplayName();
+        try {
+            Constructor<?> constructor = Class.forName(className)
+                    .getConstructor(SoilReader.class, Random.class, PlantListener.class);
+            return (Plant) constructor.newInstance(soil, random, listener);
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            throw new IllegalStateException("No plant class " + className
+                    + " with a constructor (SoilReader, Random, PlantListener) for " + species, e);
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
+            throw new IllegalStateException("Plant " + species + " could not be created", e);
+        }
     }
 
     /** Same as above, but the species is found by its display name ("Tomato"). Returns null if unknown. */
