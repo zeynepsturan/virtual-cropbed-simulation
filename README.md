@@ -51,9 +51,15 @@ The tests are plain Java programs, JUnit is not needed. Run them in the root fol
 javac -d out vrscb/model/*.java vrscb/tests/*.java
 java -cp out vrscb.tests.PlantTests
 java -cp out vrscb.tests.GardenIntegrationTests
+java -cp out vrscb.tests.GardenManagementTests
 ```
 
 Each program prints `Passed: N  Failed: 0` when everything is fine.
+
+- `PlantTests`: growth, health, pests and harvest of the plants (Tables 3-1 to 3-3).
+- `GardenIntegrationTests`: plants together with beds, soil, clock, weather and tools.
+- `GardenManagementTests`: beds and capacities, weather settings and their distribution,
+  simulation clock and speeds, and the gardening tools with their error cases.
 
 ## Project structure
 
