@@ -202,6 +202,7 @@ public class PlantTests {
         HarvestResult r = p.harvest();
         check(r.removable(), "carrot removable");
         check(near(r.record().yieldKg(), 0.06), "carrot yield 0.06");
+        check(near(r.record().expectedYieldKg(), 0.06), "carrot expected yield 0.06");
         check(r.record().plantName().equals("Carrot"), "record name");
         check(r.record().category() == Category.ROOT, "record category");
         check(r.record().day() == 70, "record day");
@@ -223,6 +224,7 @@ public class PlantTests {
         check(near(h, 0.85), "health 0.85 before harvest but " + h);
         HarvestResult r = p.harvest();
         check(near(r.record().yieldKg(), 0.05 * 0.85), "yield = expected * health");
+        check(near(r.record().expectedYieldKg(), 0.05), "expected yield does not depend on health");
     }
 
     static void testRepeatHarvest() {
@@ -234,6 +236,7 @@ public class PlantTests {
             HarvestResult r = p.harvest();
             total += r.record().yieldKg();
             check(near(r.record().yieldKg(), 1.8 / 4), "tomato yield per harvest " + i);
+            check(near(r.record().expectedYieldKg(), 1.8 / 4), "tomato expected yield per harvest " + i);
             if (i < 4) {
                 check(!r.removable(), "tomato not removable after harvest " + i);
                 check(p.getGrowthStage() == GrowthStage.FLOWERING, "back to FLOWERING");

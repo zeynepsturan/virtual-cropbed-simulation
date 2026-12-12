@@ -5,9 +5,13 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.layout.*;
+import vrscb.model.HarvestRecord;
 
+import java.util.List;
+
+/** The harvest history of the backyard (FR-52): every harvest and the total actual yield. */
 public class HarvestHistoryView extends BorderPane {
 
     // ---------- PALET ----------
@@ -20,33 +24,6 @@ public class HarvestHistoryView extends BorderPane {
     private static final String MUTED     = "#9a9496";
     private static final String LIME      = "#ccf231";
     private static final String AMBER     = "#f5c76a";
-
-    public static class HarvestRecord {
-        private final int id;
-        private final String species;
-        private final int harvestDay;
-        private final double expectedYield;
-        private final double actualYield;
-
-        public HarvestRecord(int id, String species, int harvestDay, double expectedYield, double actualYield) {
-            this.id = id;
-            this.species = species;
-            this.harvestDay = harvestDay;
-            this.expectedYield = expectedYield;
-            this.actualYield = actualYield;
-        }
-
-        public int getId() { return id; }
-        public String getSpecies() { return species; }
-        public int getHarvestDay() { return harvestDay; }
-        public double getExpectedYield() { return expectedYield; }
-        public double getActualYield() { return actualYield; }
-        
-        public double getEfficiency() {
-            if (expectedYield <= 0) return 0;
-            return (actualYield / expectedYield) * 100.0;
-        }
-    }
 
     private final TableView<HarvestRecord> table;
     private final ObservableList<HarvestRecord> records = FXCollections.observableArrayList();
@@ -96,20 +73,20 @@ public class HarvestHistoryView extends BorderPane {
         );
 
         TableColumn<HarvestRecord, Integer> colId = new TableColumn<>("#");
-        colId.setCellValueFactory(new PropertyValueFactory<>("id"));
+        colId.setCellValueFactory(cell -> new SimpleObjectProperty<>(records.indexOf(cell.getValue()) + 1));
         colId.setMaxWidth(50);
         colId.setMinWidth(50);
         colId.setStyle("-fx-alignment: CENTER;");
 
         TableColumn<HarvestRecord, String> colSpecies = new TableColumn<>("Species");
-        colSpecies.setCellValueFactory(new PropertyValueFactory<>("species"));
+        colSpecies.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().plantName()));
 
         TableColumn<HarvestRecord, Integer> colDay = new TableColumn<>("Harvest day");
-        colDay.setCellValueFactory(new PropertyValueFactory<>("harvestDay"));
+        colDay.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().day()));
         colDay.setStyle("-fx-alignment: CENTER;");
 
         TableColumn<HarvestRecord, Double> colExp = new TableColumn<>("Expected (kg)");
-        colExp.setCellValueFactory(new PropertyValueFactory<>("expectedYield"));
+        colExp.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().expectedYieldKg()));
         colExp.setStyle("-fx-alignment: CENTER-RIGHT;");
         colExp.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -120,7 +97,7 @@ public class HarvestHistoryView extends BorderPane {
         });
 
         TableColumn<HarvestRecord, Double> colAct = new TableColumn<>("Actual (kg)");
-        colAct.setCellValueFactory(new PropertyValueFactory<>("actualYield"));
+        colAct.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().yieldKg()));
         colAct.setStyle("-fx-alignment: CENTER-RIGHT;");
         colAct.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -131,7 +108,11 @@ public class HarvestHistoryView extends BorderPane {
         });
 
         TableColumn<HarvestRecord, Double> colEff = new TableColumn<>("Efficiency");
-        colEff.setCellValueFactory(new PropertyValueFactory<>("efficiency"));
+        colEff.setCellValueFactory(cell -> {
+            HarvestRecord record = cell.getValue();
+            double efficiency = record.expectedYieldKg() <= 0 ? 0 : record.yieldKg() / record.expectedYieldKg() * 100.0;
+            return new SimpleObjectProperty<>(efficiency);
+        });
         colEff.setStyle("-fx-alignment: CENTER;");
         colEff.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -183,19 +164,16 @@ public class HarvestHistoryView extends BorderPane {
         centerCard.setAlignment(Pos.TOP_CENTER);
         VBox.setVgrow(table, Priority.ALWAYS);
         setCenter(centerCard);
-
-        // Örnek Başlangıç Verisi
-        addRecord("Carrot", 75, 0.06, 0.06);
     }
 
-    public void addRecord(String species, int harvestDay, double expected, double actual) {
-        int nextId = records.size() + 1;
-        records.add(new HarvestRecord(nextId, species, harvestDay, expected, actual));
-        updateTotal();
-    }
-
-    private void updateTotal() {
-        double sum = records.stream().mapToDouble(HarvestRecord::getActualYield).sum();
+    /** Shows the records of the model, oldest first, and their total (FR-52). */
+    public void setRecords(List<HarvestRecord> history) {
+        records.setAll(history);
+        double sum = 0;
+        for (HarvestRecord record : history) {
+            sum += record.yieldKg();
+        }
         totalYieldLabel.setText(String.format("Total actual yield: %.2f kg", sum));
     }
+
 }

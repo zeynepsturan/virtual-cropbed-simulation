@@ -81,7 +81,8 @@ public class ConfirmationDialog extends VBox {
         cancelBtn.setOnAction(e -> onCancel.run());
 
         actionBtn = new Button();
-        actionBtn.setPrefSize(84, 30);
+        actionBtn.setMinWidth(84);
+        actionBtn.setPrefHeight(30);
         actionBtn.setOnAction(e -> {
             if (onConfirmAction != null) {
                 onConfirmAction.run();
@@ -117,6 +118,27 @@ public class ConfirmationDialog extends VBox {
         this.onConfirmAction = onRemoveConfirm;
         titleLabel.setText("Remove " + bedName + "?");
         messageLabel.setText("The bed, its soil and its plants will be removed. Harvest records are kept in the history.");
+
+        messageLabel.setVisible(true);
+        messageLabel.setManaged(true);
+        warningBoxLabel.setVisible(false);
+        warningBoxLabel.setManaged(false);
+
+        cancelBtn.setVisible(true);
+        cancelBtn.setManaged(true);
+
+        actionBtn.setText("Remove");
+        actionBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: " + DANGER_TEXT + "; "
+            + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
+    }
+
+    // Remove plant confirmation (FR-10); also used for a DEAD plant
+    public void showRemovePlantConfirmation(String plantName, String bedName, boolean dead, Runnable onRemoveConfirm) {
+        this.onConfirmAction = onRemoveConfirm;
+        titleLabel.setText("Remove " + plantName + " from " + bedName + "?");
+        messageLabel.setText((dead ? "This plant is dead. " : "")
+            + "The plant and its pests will be removed from the bed and its place becomes free. "
+            + "Harvest records are kept in the history.");
 
         messageLabel.setVisible(true);
         messageLabel.setManaged(true);

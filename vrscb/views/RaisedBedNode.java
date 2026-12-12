@@ -8,6 +8,7 @@ import javafx.animation.Timeline;
 import javafx.scene.Group;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -30,7 +31,7 @@ public class RaisedBedNode extends Group {
     private static final String LIME = "#ccf231";
     private static final double A_CELL = 128, A_T = 28, A_INNER = 40, A_FACE = 56;
 
-    private static Image postBack, backMid, side, frontMid, postFront, soilDry, soilWet;
+    private static Image postBack, backMid, side, frontMid, postFront, soilDry;
     private static final Map<PestType, Image[]> pestFrames = new EnumMap<>(PestType.class);
     private static boolean loaded;
 
@@ -59,7 +60,6 @@ public class RaisedBedNode extends Group {
         frontMid  = load("bed_front_mid.png");
         postFront = load("bed_post_front.png");
         soilDry   = load("soil_dry.png");
-        soilWet   = load("soil_watered.png");
         loaded = true;
     }
 
@@ -143,8 +143,8 @@ public class RaisedBedNode extends Group {
         }
     }
 
-    /** Slot içine bitki görselini ekler ve bitkinin kendi logosuyla özel Tooltip bağlar. */
-    public void setPlant(int slotIndex, Image plantImage, String plantName, int currentDay, String stage, double moisture, double health) {
+    /** Puts the picture of a plant in a slot and installs its tooltip. */
+    public void setPlant(int slotIndex, Image plantImage, Tooltip tooltip) {
         if (slotIndex < 0 || slotIndex >= cols * rows) return;
 
         removePlant(slotIndex);
@@ -166,8 +166,6 @@ public class RaisedBedNode extends Group {
         iv.setLayoutX(cx - (plantWidth / 2.0));
         iv.setLayoutY(cy - (imgHeight / 2.0) - (cell * 0.10));
 
-        // Özel Görselli Tooltip Hazırlama
-        Tooltip tooltip = createCustomPlantTooltip(plantName, currentDay, stage, moisture, health);
         Tooltip.install(iv, tooltip);
 
         Rectangle slotRect = slotRects.get(slotIndex);
@@ -292,72 +290,14 @@ public class RaisedBedNode extends Group {
         return image;
     }
 
-    /** İkon grafikli özel Tooltip üretici */
-    /** Adının yanında küçük ikon/emoji içeren kompakt Tooltip üretici */
-private Tooltip createCustomPlantTooltip(String plantName, int day, String stage, double moisture, double health) {
-    // İkon kontrolü (assets/bitkiadı_icon.png)
-    String iconPath = "assets/" + plantName.toLowerCase() + "_icon.png";
-    File iconFile = AppAsset.resolve(iconPath);
-    
-    // İkon varsa adının yanına görsel eklemek için ImageView, yoksa Varsayılan İsim
-    String formattedTitle = capitalize(plantName);
-    
-    Tooltip tooltip = new Tooltip();
-    
-    // Metin içeriği
-    String content = String.format(
-        "📅 Growth Day: Day %d\n" +
-        "📈 Stage: %s\n" +
-        "💧 Moisture: %d%%\n" +
-        "💚 Health: %d%%",
-        day, stage, (int)(moisture * 100), (int)(health * 100)
-    );
-
-    Label titleLabel = new Label(" " + formattedTitle);
-    titleLabel.setStyle("-fx-text-fill: #ccf231; -fx-font-size: 12px; -fx-font-weight: bold;");
-
-    if (iconFile.exists()) {
-        ImageView iconView = new ImageView(new Image(iconFile.toURI().toString()));
-        iconView.setFitWidth(16);
-        iconView.setFitHeight(16);
-        iconView.setPreserveRatio(true);
-        iconView.setSmooth(true);
-        titleLabel.setGraphic(iconView);
-    }
-
-    Label infoLabel = new Label(content);
-    infoLabel.setStyle("-fx-text-fill: #ffffff; -fx-font-size: 11px;");
-
-    VBox layout = new VBox(4, titleLabel, infoLabel);
-    layout.setPadding(new Insets(6, 10, 6, 10));
-
-    tooltip.setGraphic(layout);
-    tooltip.setText(null);
-    tooltip.setShowDelay(Duration.millis(120));
-    tooltip.setHideDelay(Duration.millis(100));
-    tooltip.setStyle(
-        "-fx-background-color: #262324; " +
-        "-fx-border-color: #3a3638; " +
-        "-fx-border-width: 1px; " +
-        "-fx-border-radius: 8px; " +
-        "-fx-background-radius: 8px; " +
-        "-fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.6), 10, 0, 0, 4);"
-    );
-
-    return tooltip;
-}
-
-    private String capitalize(String str) {
-        if (str == null || str.isEmpty()) return "";
-        return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();
-    }
-
     public int getCapacity() { return capacity; }
     public int getCols() { return cols; }
     public int getRows() { return rows; }
 
     public void setWatered(boolean watered) {
-        soil.setFill(pat(watered ? soilWet : soilDry, soilX, soilY, cell, cell));
+        // There is no picture of wet soil, so the dry soil is made darker.
+        soil.setFill(pat(soilDry, soilX, soilY, cell, cell));
+        soil.setEffect(watered ? new ColorAdjust(0, 0.1, -0.3, 0) : null);
     }
 
     public void setOnSlotClicked(IntConsumer handler) { this.onSlotClicked = handler; }

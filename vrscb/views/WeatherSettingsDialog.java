@@ -7,6 +7,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import vrscb.model.GardenException;
 
 public class WeatherSettingsDialog extends VBox {
 
@@ -28,9 +29,14 @@ public class WeatherSettingsDialog extends VBox {
     private final Label totalLabel;
 
     private final TextField tempOffsetField;
+    private final Label errorLabel;
 
+    /**
+     * Called when the Gardener presses Apply. The handler stores the values in the model and may
+     * throw a GardenException; its message is shown in the dialog and the dialog stays open (FR-30).
+     */
     public interface WeatherApplyHandler {
-        void onApply(int sunny, int cloudy, int rainy, int tempOffset);
+        void onApply(int sunny, int cloudy, int rainy, String tempOffsetText);
     }
 
     public WeatherSettingsDialog(Runnable onCancel, WeatherApplyHandler onApply) {
@@ -98,7 +104,13 @@ public class WeatherSettingsDialog extends VBox {
         HBox tempBox = new HBox(10, tempLabel, tempOffsetField, rangeLabel);
         tempBox.setAlignment(Pos.CENTER_LEFT);
 
-        content.getChildren().addAll(sunnyRow, cloudyRow, rainyRow, totalLabel, tempBox);
+        errorLabel = new Label();
+        errorLabel.setWrapText(true);
+        errorLabel.setStyle("-fx-text-fill: #ff6b6b; -fx-font-size: 12px;");
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+
+        content.getChildren().addAll(sunnyRow, cloudyRow, rainyRow, totalLabel, tempBox, errorLabel);
 
         // --- Actions ---
         HBox actions = new HBox(10);
@@ -120,8 +132,12 @@ public class WeatherSettingsDialog extends VBox {
             int s = (int) sunnySlider.getValue();
             int c = (int) cloudySlider.getValue();
             int r = (int) rainySlider.getValue();
-            int offset = parseOffset(tempOffsetField.getText());
-            onApply.onApply(s, c, r, offset);
+            try {
+                onApply.onApply(s, c, r, tempOffsetField.getText());
+                hideError();
+            } catch (GardenException ex) {
+                showError(ex.getMessage());
+            }
         });
 
         actions.getChildren().addAll(cancelBtn, applyBtn);
@@ -167,13 +183,26 @@ public class WeatherSettingsDialog extends VBox {
         return l;
     }
 
-    private int parseOffset(String text) {
-        try {
-            String cleaned = text.replace("°C", "").replace("+", "").trim();
-            int val = Integer.parseInt(cleaned);
-            return Math.max(-10, Math.min(10, val));
-        } catch (Exception e) {
-            return 0;
-        }
+    /** Shows the stored settings (called every time the dialog is opened). */
+    public void setValues(int sunny, int cloudy, int rainy, double tempOffset) {
+        sunnySlider.setValue(sunny);
+        cloudySlider.setValue(cloudy);
+        rainySlider.setValue(rainy);
+        String number = tempOffset == Math.rint(tempOffset)
+            ? String.valueOf((long) tempOffset) : String.valueOf(tempOffset);
+        tempOffsetField.setText((tempOffset > 0 ? "+" : "") + number + " °C");
+        updateTotals();
+        hideError();
+    }
+
+    private void showError(String message) {
+        errorLabel.setText(message);
+        errorLabel.setVisible(true);
+        errorLabel.setManaged(true);
+    }
+
+    private void hideError() {
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
     }
 }
