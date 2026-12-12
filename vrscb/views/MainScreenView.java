@@ -67,6 +67,8 @@ public class MainScreenView {
 
     private TopDownGardenView topDownGardenView;
     private final ImageView toolCursorView = new ImageView();
+    /** Plants that died during the last update of the clock; the listener only remembers them (FR-15). */
+    private final List<Plant> diedPlants = new ArrayList<>();
     private RaisedBed lastTargetBed;
     private int lastTargetSlotIdx = -1;
     private BedCapacityDialog bedDialog;
@@ -98,6 +100,9 @@ public class MainScreenView {
     public MainScreenView(Backyard backyard) {
         this.backyard = Objects.requireNonNull(backyard, "backyard");
         this.clock = backyard.getClock();
+        // The listener is called inside the clock update, so it only stores the plant.
+        // The message is shown after the update (a dialog that blocks is not allowed there).
+        backyard.setPlantListener(diedPlants::add);
         createUI();
         refreshSimulationInfo();
         startSimulationLoop();
@@ -130,6 +135,7 @@ public class MainScreenView {
                 if (clock.update(elapsedSeconds)) {
                     refreshSimulationInfo();
                     refreshGarden();
+                    announceDeaths();
                 }
             }
         };
@@ -170,6 +176,7 @@ public class MainScreenView {
             refreshSimulationInfo();
             refreshGarden();
             updateStatus("Advanced to day " + clock.getDay() + ".");
+            announceDeaths();
         } catch (GardenException ex) {
             updateError(ex.getMessage());
         }
@@ -463,6 +470,7 @@ public class MainScreenView {
             confirmationDialog.setVisible(false);
             // FR-41: day 0, PAUSED; plants, pests and harvest history removed; beds kept.
             backyard.reset();
+            diedPlants.clear();
             refreshSimulationInfo();
             refreshGarden();
             updateStatus("Simulation reset to day 0. Press Resume to start again.");
@@ -992,6 +1000,26 @@ public class MainScreenView {
         for (Label label : harvestTotalLabels) {
             label.setText(text);
         }
+    }
+
+    /** FR-15: tells the Gardener which plants died in the last day, in the error colour of the status bar. */
+    private void announceDeaths() {
+        if (diedPlants.isEmpty()) {
+            return;
+        }
+        StringBuilder message = new StringBuilder();
+        for (Plant plant : diedPlants) {
+            RaisedBed bed = backyard.findBedOf(plant);
+            if (message.length() > 0) {
+                message.append(", ");
+            }
+            message.append(plant.getName()).append(bed == null ? "" : " in " + bed.getName());
+        }
+        String text = diedPlants.size() == 1
+            ? message + " has died. Click the plant to remove it from the bed."
+            : diedPlants.size() + " plants have died: " + message + ". Click a dead plant to remove it from its bed.";
+        diedPlants.clear();
+        updateError(text);
     }
 
     /** Draws the garden and the harvest total from the model again. */
