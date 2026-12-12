@@ -14,7 +14,10 @@ public class FertilizerTool implements GardenTool {
     @Override
     public String use(RaisedBed bed, Plant plant) {
         bed.getSoil().fertilize();
-        return "Fertilized " + bed.getName() + ". Soil quality is now "
+        String target = plant == null
+                ? "Fertilized " + bed.getName() + "."
+                : plant.getName() + "'s bed (" + bed.getName() + ") was fertilized.";
+        return target + " Soil quality is now "
                 + Percent.of(bed.getSoil().getQuality()) + ".";
     }
 }

@@ -22,7 +22,10 @@ public class WateringCan implements GardenTool {
                 watered++;
             }
         }
-        return "Watered " + bed.getName() + " (" + watered + (watered == 1 ? " plant" : " plants")
-                + "). Soil moisture is now " + Percent.of(bed.getSoil().getMoisture()) + ".";
+        String target = plant != null && !plant.isDead()
+                ? plant.getName() + " is watered (" + bed.getName() + "). "
+                : "Watered " + bed.getName() + " (" + watered + (watered == 1 ? " plant" : " plants")
+                        + "). ";
+        return target + "Soil moisture is now " + Percent.of(bed.getSoil().getMoisture()) + ".";
     }
 }

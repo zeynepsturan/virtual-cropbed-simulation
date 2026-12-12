@@ -16,6 +16,8 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import javafx.animation.AnimationTimer;
+import javafx.animation.PauseTransition;
+import javafx.util.Duration;
 import vrscb.model.Backyard;
 import vrscb.model.Config;
 import vrscb.model.ControlPanel;
@@ -67,6 +69,8 @@ public class MainScreenView {
 
     private TopDownGardenView topDownGardenView;
     private final ImageView toolCursorView = new ImageView();
+    private final List<Label> actionFeedbackLabels = new ArrayList<>();
+    private final PauseTransition actionFeedbackTimeout = new PauseTransition(Duration.seconds(3.5));
     /** Plants that died during the last update of the clock; the listener only remembers them (FR-15). */
     private final List<Plant> diedPlants = new ArrayList<>();
     private RaisedBed lastTargetBed;
@@ -311,6 +315,14 @@ public class MainScreenView {
         });
 
         overlayRoot = new StackPane(mainLayout, plantDialog, weatherDialog, bedDialog, confirmationDialog, welcomeScreen);
+        actionFeedbackTimeout.setOnFinished(event -> {
+            for (Label label : actionFeedbackLabels) {
+                label.setVisible(false);
+                label.setManaged(false);
+                label.setText("");
+            }
+        });
+
         toolCursorView.setFitWidth(40);
         toolCursorView.setFitHeight(40);
         toolCursorView.setPreserveRatio(true);
@@ -463,10 +475,18 @@ public class MainScreenView {
             mainLayout.setCenter(harvestHistoryView);
         });
 
+        Label actionFeedback = new Label();
+        actionFeedback.setMaxWidth(520);
+        actionFeedback.setWrapText(true);
+        actionFeedback.setPadding(new Insets(0, 8, 0, 8));
+        actionFeedback.setVisible(false);
+        actionFeedback.setManaged(false);
+        actionFeedbackLabels.add(actionFeedback);
+
         Region spacer3 = new Region();
         HBox.setHgrow(spacer3, Priority.ALWAYS);
 
-        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, spacer3);
+        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, actionFeedback, spacer3);
 
         return new VBox(controls, nav);
     }
@@ -558,11 +578,25 @@ public class MainScreenView {
      */
     private void applySelectedTool(RaisedBed bed, Plant plant) {
         try {
-            updateStatus(backyard.getControlPanel().applySelectedTool(bed, plant));
+            String message = backyard.getControlPanel().applySelectedTool(bed, plant);
+            updateStatus(message);
+            showActionFeedback(message, false);
         } catch (GardenException ex) {
             updateError(ex.getMessage());
+            showActionFeedback(ex.getMessage(), true);
         }
         refreshGarden();
+    }
+
+    private void showActionFeedback(String message, boolean error) {
+        String textColor = error ? AppStyles.ERROR_TEXT : TEXT;
+        for (Label label : actionFeedbackLabels) {
+            label.setText((error ? "✕  " : "✓  ") + message);
+            label.setStyle("-fx-text-fill: " + textColor + "; -fx-font-size: 12px; -fx-font-weight: bold;");
+            label.setManaged(true);
+            label.setVisible(true);
+        }
+        actionFeedbackTimeout.playFromStart();
     }
 
     /** FR-10: asks before a plant, also a DEAD one, is removed; its harvest records stay in the history. */

@@ -338,8 +338,18 @@ public class GardenManagementTests {
         panel.applySelectedTool(bed);
         check(near(soil.getMoisture(), 1.0), "moisture does not go above 1 (FR-18)");
 
+        Plant carrot = bed.addPlant(Species.CARROT);
+        String plantMessage = panel.applySelectedTool(bed, carrot);
+        check(plantMessage.contains("Carrot is watered (Bed 1). Soil moisture is now"),
+            "watering a plant reports its name, bed and updated moisture");
+        bed.removePlant(carrot);
+
         panel.selectTool(panel.getTool(FertilizerTool.class));
-        panel.applySelectedTool(bed);
+        Plant cabbage = bed.addPlant(Species.CABBAGE);
+        String fertilizerMessage = panel.applySelectedTool(bed, cabbage);
+        check(fertilizerMessage.contains("Cabbage's bed (Bed 1) was fertilized"),
+            "fertilizing a selected plant identifies the plant and its bed");
+        bed.removePlant(cabbage);
         check(near(soil.getQuality(), 0.80), "fertilizer adds 0.10 quality (FR-19)");
 
         panel.selectTool(panel.getTool(SoilTiller.class));
