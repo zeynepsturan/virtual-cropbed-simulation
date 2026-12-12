@@ -17,6 +17,7 @@ import javafx.scene.text.FontWeight;
 
 import javafx.animation.AnimationTimer;
 import vrscb.model.Backyard;
+import vrscb.model.ControlPanel;
 import vrscb.model.GardenException;
 import vrscb.model.SimulationClock;
 import vrscb.model.SimulationSpeed;
@@ -261,9 +262,15 @@ public class MainScreenView {
         // 2. Hava Durumu Pop-up Diyaloğu
         weatherDialog = new WeatherSettingsDialog(
             () -> weatherDialog.setVisible(false),
-            (sunny, cloudy, rainy, offset) -> {
-                System.out.println("Weather Updated: Sunny=" + sunny + "%, Cloudy=" + cloudy + "%, Rainy=" + rainy + "%, Offset=" + offset);
+            (sunny, cloudy, rainy, offsetText) -> {
+                // FR-28 to FR-30: the model validates and normalizes; a GardenException keeps the dialog open.
+                ControlPanel panel = backyard.getControlPanel();
+                panel.setWeather(sunny, cloudy, rainy, ControlPanel.parseTemperatureOffset(offsetText));
                 weatherDialog.setVisible(false);
+                updateStatus(String.format(Locale.ROOT,
+                    "Weather settings saved: sunny %d %%, cloudy %d %%, rainy %d %%. They are used from the next day.",
+                    (int) panel.getPercentage(WeatherType.SUNNY), (int) panel.getPercentage(WeatherType.CLOUDY),
+                    (int) panel.getPercentage(WeatherType.RAINY)));
             }
         );
         weatherDialog.setVisible(false);
@@ -407,7 +414,13 @@ public class MainScreenView {
         nav.setStyle("-fx-border-color: " + BORDER + "; -fx-border-width: 0 0 1 0;");
 
         Button weatherSettingsBtn = createLinkButton("⚙  Weather settings");
-        weatherSettingsBtn.setOnAction(e -> weatherDialog.setVisible(true));
+        weatherSettingsBtn.setOnAction(e -> {
+            ControlPanel panel = backyard.getControlPanel();
+            weatherDialog.setValues((int) panel.getPercentage(WeatherType.SUNNY),
+                (int) panel.getPercentage(WeatherType.CLOUDY), (int) panel.getPercentage(WeatherType.RAINY),
+                panel.getTemperatureOffset());
+            weatherDialog.setVisible(true);
+        });
 
         Button harvestHistoryBtn = createLinkButton("🕘  Harvest history");
         harvestHistoryBtn.setOnAction(e -> mainLayout.setCenter(harvestHistoryView));
