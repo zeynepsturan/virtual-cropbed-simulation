@@ -21,8 +21,10 @@ import javafx.animation.KeyValue;
 import vrscb.model.PestType;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
 
@@ -45,6 +47,9 @@ public class RaisedBedNode extends Group {
     private final Map<Integer, Tooltip> plantTooltips = new HashMap<>();
     private final Map<Integer, Rectangle> slotRects = new HashMap<>();
     private final Map<ImageView, Timeline> pestAnimations = new HashMap<>();
+    /** The pests shown in each slot, so they are drawn again only when they change. */
+    private final Map<Integer, List<PestType>> shownPestTypes = new HashMap<>();
+    private final Map<Integer, List<ImageView>> shownPestViews = new HashMap<>();
     private IntConsumer onSlotClicked = i -> {};
 
     private static Image load(String name) {
@@ -154,17 +159,8 @@ public class RaisedBedNode extends Group {
         ImageView iv = new ImageView(plantImage);
         iv.setSmooth(true);
         iv.setPreserveRatio(true);
-
-        double plantWidth = cell * 1.10;
-        iv.setFitWidth(plantWidth);
-
-        double cx = getSlotCenterX(slotIndex);
-        double cy = getSlotCenterY(slotIndex);
-
-        double imgHeight = plantImage.getHeight() * (plantWidth / plantImage.getWidth());
-
-        iv.setLayoutX(cx - (plantWidth / 2.0));
-        iv.setLayoutY(cy - (imgHeight / 2.0) - (cell * 0.10));
+        iv.setFitWidth(cell * 1.10);
+        placePlantView(iv, slotIndex, plantImage);
 
         Tooltip.install(iv, tooltip);
 
@@ -176,6 +172,35 @@ public class RaisedBedNode extends Group {
         plantViews.put(slotIndex, iv);
         plantTooltips.put(slotIndex, tooltip);
         plantLayer.getChildren().add(iv);
+    }
+
+    /** Centres the picture of a plant in its slot. */
+    private void placePlantView(ImageView iv, int slotIndex, Image plantImage) {
+        double plantWidth = cell * 1.10;
+        double imgHeight = plantImage.getHeight() * (plantWidth / plantImage.getWidth());
+        iv.setLayoutX(getSlotCenterX(slotIndex) - (plantWidth / 2.0));
+        iv.setLayoutY(getSlotCenterY(slotIndex) - (imgHeight / 2.0) - (cell * 0.10));
+    }
+
+    /** True if a plant picture is shown in the slot. */
+    public boolean hasPlant(int slotIndex) {
+        return plantViews.containsKey(slotIndex);
+    }
+
+    /** The tooltip of the plant in the slot, or null. Its content can be changed while it is shown. */
+    public Tooltip getPlantTooltip(int slotIndex) {
+        return plantTooltips.get(slotIndex);
+    }
+
+    /**
+     * Changes the picture of the plant in the slot (for example when it grows) and keeps the
+     * node and its tooltip, so a tooltip that is open does not disappear.
+     */
+    public void setPlantImage(int slotIndex, Image plantImage) {
+        ImageView iv = plantViews.get(slotIndex);
+        if (iv == null || plantImage == null || iv.getImage() == plantImage) return;
+        iv.setImage(plantImage);
+        placePlantView(iv, slotIndex, plantImage);
     }
 
     public void removePlant(int slotIndex) {
@@ -216,7 +241,7 @@ public class RaisedBedNode extends Group {
         pest.setLayoutX(getSlotCenterX(slotIndex) - width / 2.0);
         double verticalOffset = type == PestType.ROOT_FLY ? -cell * 0.35 : cell * 0.15;
         pest.setLayoutY(getSlotCenterY(slotIndex) + verticalOffset - height / 2.0);
-        if (Math.random() < 0.5) pest.setScaleX(-1);
+        if (slotIndex % 2 == 1) pest.setScaleX(-1);
 
         plantLayer.getChildren().add(pest);
 
@@ -239,6 +264,24 @@ public class RaisedBedNode extends Group {
         return pest;
     }
 
+    /**
+     * Shows exactly these pests in the slot. Nothing is redrawn when the pests are the same as
+     * before, so the pictures do not jump at every refresh.
+     */
+    public void showPests(int slotIndex, List<PestType> types) {
+        List<PestType> shown = shownPestTypes.getOrDefault(slotIndex, new ArrayList<>());
+        if (shown.equals(types)) return;
+        for (ImageView view : shownPestViews.getOrDefault(slotIndex, new ArrayList<>())) {
+            removePest(view);
+        }
+        List<ImageView> views = new ArrayList<>();
+        for (PestType type : types) {
+            views.add(addPest(slotIndex, type));
+        }
+        shownPestTypes.put(slotIndex, new ArrayList<>(types));
+        shownPestViews.put(slotIndex, views);
+    }
+
     public void removePest(ImageView pest) {
         Timeline animation = pestAnimations.remove(pest);
         if (animation != null) animation.stop();
@@ -249,6 +292,8 @@ public class RaisedBedNode extends Group {
         for (Timeline animation : pestAnimations.values()) animation.stop();
         for (ImageView pest : pestAnimations.keySet()) plantLayer.getChildren().remove(pest);
         pestAnimations.clear();
+        shownPestTypes.clear();
+        shownPestViews.clear();
     }
 
     private static Image[] getPestFrames(PestType type) {

@@ -13,10 +13,15 @@ import javafx.scene.layout.*;
 import javafx.scene.shape.Rectangle;
 import vrscb.model.Backyard;
 import vrscb.model.Pest;
+import vrscb.model.PestType;
 import vrscb.model.Plant;
 import vrscb.model.RaisedBed;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.function.Consumer;
@@ -46,6 +51,26 @@ public class TopDownGardenView extends ScrollPane {
     private double viewWidth, viewHeight;
     private int gridCols, gridRows;
     private double gridOffsetX, gridOffsetY;
+
+    /**
+     * What is drawn for one bed. It is kept between refreshes, so the nodes (and a tooltip that
+     * is open) stay the same while the model changes every simulated day.
+     */
+    private static final class BedView {
+        final RaisedBedNode node;
+        final HBox controls;
+        final String name;
+        final Plant[] shownPlants;
+
+        BedView(RaisedBedNode node, HBox controls, String name, int capacity) {
+            this.node = node;
+            this.controls = controls;
+            this.name = name;
+            this.shownPlants = new Plant[capacity];
+        }
+    }
+
+    private final Map<RaisedBed, BedView> bedViews = new IdentityHashMap<>();
 
     /** A click on a slot of a bed (the slot number starts at 0). */
     public interface SlotClickCallback {
@@ -158,17 +183,21 @@ public class TopDownGardenView extends ScrollPane {
             cols = (int) (availableWidth / tileSize);
             rows = Math.max(viewRows, neededRows(cols));
         }
+        // The grass is built again only when the size of the garden changes.
+        boolean sameGrid = cols == gridCols && rows == gridRows && !grassGrid.getChildren().isEmpty();
         gridCols = cols;
         gridRows = rows;
         gridOffsetX = (availableWidth - gridCols * tileSize) / 2.0;
         gridOffsetY = rows == viewRows ? (viewHeight - gridRows * tileSize) / 2.0 : 0;
 
-        grassGrid.getChildren().clear();
-        Random random = new Random(1337);
-        for (int r = 0; r < gridRows; r++) {
-            for (int c = 0; c < gridCols; c++) {
-                boolean hasTuft = random.nextDouble() < 0.20;
-                grassGrid.add(createGrassTile(r, c, hasTuft), c, r);
+        if (!sameGrid) {
+            grassGrid.getChildren().clear();
+            Random random = new Random(1337);
+            for (int r = 0; r < gridRows; r++) {
+                for (int c = 0; c < gridCols; c++) {
+                    boolean hasTuft = random.nextDouble() < 0.20;
+                    grassGrid.add(createGrassTile(r, c, hasTuft), c, r);
+                }
             }
         }
 
@@ -176,18 +205,23 @@ public class TopDownGardenView extends ScrollPane {
     }
 
     private void layoutBeds() {
-        for (Node node : bedLayer.getChildren()) {
-            if (node instanceof RaisedBedNode) {
-                ((RaisedBedNode) node).clearPests();
-            }
-        }
-        bedLayer.getChildren().clear();
         if (gridCols <= 0 || gridRows <= 0) return;
 
+        // Forget the beds that are not in the model any more.
+        bedViews.keySet().removeIf(bed -> !backyard.getBeds().contains(bed));
+
+        List<Node> wanted = new ArrayList<>();
         int curCol = 1, curRow = 1, lineMaxRows = 0;
 
         for (RaisedBed modelBed : backyard.getBeds()) {
-            RaisedBedNode bed = new RaisedBedNode(modelBed.getCapacity(), tileSize);
+            BedView view = bedViews.get(modelBed);
+            if (view == null || view.node.getCapacity() != modelBed.getCapacity()
+                    || !view.name.equals(modelBed.getName())) {
+                if (view != null) view.node.clearPests();
+                view = createBedView(modelBed);
+                bedViews.put(modelBed, view);
+            }
+            RaisedBedNode bed = view.node;
             int cols = bed.getCols(), rows = bed.getRows();
 
             if (curCol + cols + 1 > gridCols) {
@@ -198,41 +232,70 @@ public class TopDownGardenView extends ScrollPane {
 
             bed.setLayoutX(gridOffsetX + curCol * tileSize - bed.getSoilOffsetX());
             bed.setLayoutY(gridOffsetY + curRow * tileSize - bed.getSoilOffsetY());
+            view.controls.setLayoutX(bed.getLayoutX() + 8);
+            view.controls.setLayoutY(bed.getLayoutY() + 6);
 
             // The soil picture is wet after watering and dry again when the moisture falls.
             bed.setWatered(modelBed.getSoil().getMoisture() > WET_SOIL_MOISTURE);
-            showPlants(modelBed, bed);
+            showPlants(modelBed, view);
 
-            bed.setOnSlotClicked(slot -> {
-                if (modelBed.getPlantAt(slot) == null) {
-                    if (emptySlotCallback != null) emptySlotCallback.onSlotClicked(modelBed, slot);
-                } else if (plantSlotCallback != null) {
-                    plantSlotCallback.onSlotClicked(modelBed, slot);
-                }
-            });
-
-            bedLayer.getChildren().add(bed);
-            bedLayer.getChildren().add(createBedControls(modelBed, bed));
+            wanted.add(bed);
+            wanted.add(view.controls);
 
             curCol += cols + 2;
             lineMaxRows = Math.max(lineMaxRows, rows);
         }
+
+        if (!wanted.equals(bedLayer.getChildren())) {
+            bedLayer.getChildren().setAll(wanted);
+        }
     }
 
-    /** Draws the plants of the model bed and the pests that sit on them. */
-    private void showPlants(RaisedBed modelBed, RaisedBedNode bedNode) {
+    private BedView createBedView(RaisedBed modelBed) {
+        RaisedBedNode bed = new RaisedBedNode(modelBed.getCapacity(), tileSize);
+        bed.setOnSlotClicked(slot -> {
+            if (modelBed.getPlantAt(slot) == null) {
+                if (emptySlotCallback != null) emptySlotCallback.onSlotClicked(modelBed, slot);
+            } else if (plantSlotCallback != null) {
+                plantSlotCallback.onSlotClicked(modelBed, slot);
+            }
+        });
+        return new BedView(bed, createBedControls(modelBed), modelBed.getName(), modelBed.getCapacity());
+    }
+
+    /**
+     * Draws the plants of the model bed and the pests that sit on them. A plant that is already
+     * shown keeps its node and tooltip and only gets new values.
+     */
+    private void showPlants(RaisedBed modelBed, BedView view) {
+        RaisedBedNode bedNode = view.node;
         for (int slot = 0; slot < modelBed.getCapacity(); slot++) {
             Plant plant = modelBed.getPlantAt(slot);
-            if (plant == null) continue;
-            bedNode.setPlant(slot, PlantImages.of(plant), PlantTooltip.create(plant, modelBed));
-            for (Pest pest : plant.getPests()) {
-                bedNode.addPest(slot, pest.getType());
+            if (plant == null) {
+                if (bedNode.hasPlant(slot)) bedNode.removePlant(slot);
+                view.shownPlants[slot] = null;
+                bedNode.showPests(slot, new ArrayList<>());
+                continue;
             }
+
+            if (view.shownPlants[slot] != plant || !bedNode.hasPlant(slot)) {
+                bedNode.setPlant(slot, PlantImages.of(plant), PlantTooltip.create(plant, modelBed));
+                view.shownPlants[slot] = plant;
+            } else {
+                bedNode.setPlantImage(slot, PlantImages.of(plant));
+                PlantTooltip.update(bedNode.getPlantTooltip(slot), plant, modelBed);
+            }
+
+            List<PestType> pests = new ArrayList<>();
+            for (Pest pest : plant.getPests()) {
+                pests.add(pest.getType());
+            }
+            bedNode.showPests(slot, pests);
         }
     }
 
     /** The small bar on the back wall of a bed: its name, a capacity button and a remove button. */
-    private HBox createBedControls(RaisedBed modelBed, RaisedBedNode bedNode) {
+    private HBox createBedControls(RaisedBed modelBed) {
         Label name = new Label(modelBed.getName());
         name.setStyle("-fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold;");
 
@@ -245,8 +308,6 @@ public class TopDownGardenView extends ScrollPane {
         controls.setAlignment(Pos.CENTER_LEFT);
         controls.setPadding(new Insets(1, 4, 1, 6));
         controls.setStyle("-fx-background-color: rgba(0,0,0,0.55); -fx-background-radius: 8px;");
-        controls.setLayoutX(bedNode.getLayoutX() + 8);
-        controls.setLayoutY(bedNode.getLayoutY() + 6);
         return controls;
     }
 
