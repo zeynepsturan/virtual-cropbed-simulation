@@ -13,26 +13,15 @@ The requirements are in the RAD document in [`docs/`](docs/).
 ## Requirements
 
 - Java 17 or later (JDK)
-- JavaFX 17 or later (the SDK from <https://openjfx.io>). On Ubuntu the package `openjfx` also works.
-- Windows, macOS or Linux. No network connection and no other library is needed.
+- Maven 3.6 or later
+- Windows, macOS or Linux. An internet connection is needed the first time Maven downloads JavaFX.
 
 ## Build and run
 
-Run the commands in the root folder of the repository. Replace `/path/to/javafx/lib` with the
-`lib` folder of your JavaFX SDK (on Ubuntu: `/usr/share/openjfx/lib`).
-
-Linux and macOS:
+Run from the root folder of the repository. Maven downloads JavaFX and compiles the sources:
 
 ```
-javac --module-path /path/to/javafx/lib --add-modules javafx.controls,javafx.fxml -d out vrscb/model/*.java vrscb/views/*.java
-java  --module-path /path/to/javafx/lib --add-modules javafx.controls,javafx.fxml -cp out vrscb.views.MainApp
-```
-
-Windows (Command Prompt):
-
-```
-javac --module-path "C:\path\to\javafx\lib" --add-modules javafx.controls,javafx.fxml -d out vrscb\model\*.java vrscb\views\*.java
-java  --module-path "C:\path\to\javafx\lib" --add-modules javafx.controls,javafx.fxml -cp out vrscb.views.MainApp
+mvn javafx:run
 ```
 
 The pictures are loaded from `vrscb/assets`, so start the program from the root folder of the
@@ -40,18 +29,17 @@ repository.
 
 ### Visual Studio Code
 
-Set the environment variable `PATH_TO_FX` to the `lib` folder of JavaFX and open the repository
-folder. The launch configuration `MainApp` in `.vscode/launch.json` starts the program.
+Open the repository folder and allow the Java extension to import the Maven project. The launch
+configuration `MainApp` in `.vscode/launch.json` starts the program.
 
 ## Tests
 
 The tests are plain Java programs, JUnit is not needed. Run them in the root folder:
 
 ```
-javac -d out vrscb/model/*.java vrscb/tests/*.java
-java -cp out vrscb.tests.PlantTests
-java -cp out vrscb.tests.GardenIntegrationTests
-java -cp out vrscb.tests.GardenManagementTests
+mvn test
+java -cp target/classes vrscb.tests.PlantTests
+java -cp target/classes vrscb.tests.GardenIntegrationTests
 ```
 
 Each program prints `Passed: N  Failed: 0` when everything is fine.
