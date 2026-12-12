@@ -206,8 +206,9 @@ public abstract class Plant implements TimeObserver, WeatherObserver, PlantCateg
                     + days + (days == 1 ? " day." : " days."));
         }
 
-        double yield = Config.species(species).expectedYieldKg() / getHarvestsPerPlant() * health;
-        HarvestRecord record = new HarvestRecord(species.getDisplayName(), getCategory(), yield, currentDay);
+        double expected = Config.species(species).expectedYieldKg() / getHarvestsPerPlant();
+        double yield = expected * health;
+        HarvestRecord record = new HarvestRecord(species.getDisplayName(), getCategory(), expected, yield, currentDay);
         remainingHarvests--;
 
         boolean removable;
