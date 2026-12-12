@@ -60,6 +60,7 @@ public class MainScreenView {
     private ConfirmationDialog confirmationDialog;
     private BorderPane mainLayout;
     private WelcomeScreenView welcomeScreen;
+    private Region modalBackdrop;
     
     // All pages
     private BorderPane cardGardenPage;
@@ -314,7 +315,23 @@ public class MainScreenView {
             mainLayout.setCenter(topDownGardenPage);
         });
 
-        overlayRoot = new StackPane(mainLayout, plantDialog, weatherDialog, bedDialog, confirmationDialog, welcomeScreen);
+        modalBackdrop = new Region();
+        modalBackdrop.setStyle("-fx-background-color: rgba(0, 0, 0, 0.32);");
+        modalBackdrop.setPickOnBounds(true);
+        modalBackdrop.setVisible(false);
+        modalBackdrop.setOnMouseClicked(event -> {
+            dismissVisibleModal();
+            event.consume();
+        });
+
+        overlayRoot = new StackPane(mainLayout, modalBackdrop, plantDialog, weatherDialog, bedDialog, confirmationDialog, welcomeScreen);
+        Runnable syncModalBackdrop = () -> modalBackdrop.setVisible(
+            plantDialog.isVisible() || weatherDialog.isVisible()
+                || bedDialog.isVisible() || confirmationDialog.isVisible());
+        plantDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
+        weatherDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
+        bedDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
+        confirmationDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
         actionFeedbackTimeout.setOnFinished(event -> {
             for (Label label : actionFeedbackLabels) {
                 label.setVisible(false);
@@ -522,6 +539,23 @@ public class MainScreenView {
             confirmationDialog.setVisible(false);
         });
         confirmationDialog.setVisible(true);
+    }
+
+    public void showExitConfirmation(Runnable onExit) {
+        confirmationDialog.showExitConfirmation(onExit);
+        confirmationDialog.setVisible(true);
+    }
+
+    private void dismissVisibleModal() {
+        if (confirmationDialog.isVisible()) {
+            confirmationDialog.setVisible(false);
+        } else if (bedDialog.isVisible()) {
+            bedDialog.setVisible(false);
+        } else if (weatherDialog.isVisible()) {
+            weatherDialog.setVisible(false);
+        } else if (plantDialog.isVisible()) {
+            hideAddPlantPopup();
+        }
     }
 
     /** FR-3, FR-4: asks for the capacity of a new bed. */

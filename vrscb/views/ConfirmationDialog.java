@@ -171,6 +171,25 @@ public class ConfirmationDialog extends VBox {
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
     }
 
+    public void showExitConfirmation(Runnable onExit) {
+        this.onConfirmAction = onExit;
+        titleLabel.setText("Exit simulator?");
+        messageLabel.setText("Are you sure you want to close the simulator?");
+
+        messageLabel.setVisible(true);
+        messageLabel.setManaged(true);
+        warningBoxLabel.setVisible(false);
+        warningBoxLabel.setManaged(false);
+
+        cancelBtn.setVisible(true);
+        cancelBtn.setManaged(true);
+
+        actionBtn.setText("Exit");
+        actionBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: " + DANGER_TEXT + "; "
+            + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; "
+            + "-fx-font-weight: bold; -fx-cursor: hand;");
+    }
+
     // Cannot harvest message (only an OK button)
     public void showCannotHarvestWarning(String plantName, String bedName, int daysLeft, Runnable onOk) {
         this.onConfirmAction = onOk;

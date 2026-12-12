@@ -8,6 +8,7 @@ import vrscb.model.Backyard;
 public class MainApp extends Application {
 
     private MainScreenView mainView;
+    private boolean allowClose;
 
     @Override
     public void start(Stage primaryStage) {
@@ -20,6 +21,14 @@ public class MainApp extends Application {
 
         primaryStage.setTitle("Virtual Raised-Bed Crop Simulator");
         primaryStage.setScene(scene);
+        primaryStage.setOnCloseRequest(event -> {
+            if (allowClose) return;
+            event.consume();
+            mainView.showExitConfirmation(() -> {
+                allowClose = true;
+                primaryStage.close();
+            });
+        });
         primaryStage.show();
     }
 
