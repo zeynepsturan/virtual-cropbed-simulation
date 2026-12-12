@@ -3,27 +3,11 @@
     "configurations": [
         {
             "type": "java",
-            "name": "MainApp (JavaFX 17)",
+            "name": "MainApp",
             "request": "launch",
             "mainClass": "vrscb.views.MainApp",
             "cwd": "${workspaceFolder}",
-            "vmArgs": "--module-path \"C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\" --add-modules javafx.controls,javafx.fxml"
-        },
-        {
-            "type": "java",
-            "name": "MainApp (JavaFX 21)",
-            "request": "launch",
-            "mainClass": "vrscb.views.MainApp",
-            "cwd": "${workspaceFolder}",
-            "vmArgs": "--module-path \"C:\\javafx-sdk-21.0.9\\lib\" --add-modules javafx.controls,javafx.fxml"
-        },
-        {
-            "type": "java",
-            "name": "MainApp (JavaFX 27)",
-            "request": "launch",
-            "mainClass": "vrscb.views.MainApp",
-            "cwd": "${workspaceFolder}",
-            "vmArgs": "--module-path \"C:\\javafx-sdk-27.0.1\\lib\" --add-modules javafx.controls,javafx.fxml"
+            "vmArgs": "--module-path \"${env:PATH_TO_FX}\" --add-modules javafx.controls,javafx.fxml"
         }
     ]
 }
