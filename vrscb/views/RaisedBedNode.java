@@ -99,7 +99,7 @@ public class RaisedBedNode extends Group {
         double frontY = soilY + soilH;
         totalH = frontY + t + face;
 
-        // Zemine düşen gölge
+        // Shadow on the ground
         Rectangle shadow = rect(3, 6, totalW, totalH, Color.rgb(25, 70, 20, 0.45));
         shadow.setArcWidth(8); shadow.setArcHeight(8);
         shadow.setEffect(new GaussianBlur(6));
@@ -109,7 +109,7 @@ public class RaisedBedNode extends Group {
         soil = rect(soilX, soilY, soilW, soilH, pat(soilDry, soilX, soilY, cell, cell));
         getChildren().add(soil);
 
-        // Gölge şeridi
+        // Shadow strip below the back wall
         Rectangle strip = rect(soilX, soilY, soilW, 8, new LinearGradient(0, 0, 0, 1, true,
                 CycleMethod.NO_CYCLE, new Stop(0, Color.rgb(0, 0, 0, 0.35)), new Stop(1, Color.TRANSPARENT)));
         getChildren().add(strip);
@@ -122,16 +122,16 @@ public class RaisedBedNode extends Group {
         getChildren().add(rect(0, 0, t, t, pat(postBack, 0, 0, t, t)));
         getChildren().add(rect(totalW - t, 0, t, t, pat(postBack, totalW - t, 0, t, t)));
 
-        // Bitki katmanı
+        // Plant layer
         plantLayer.setMouseTransparent(false);
         getChildren().add(plantLayer);
 
-        // Ön katman
+        // Front wall
         getChildren().add(rect(t, frontY, soilW, t + face, pat(frontMid, t, frontY, cell, t + face)));
         getChildren().add(rect(0, frontY, t, t + face, pat(postFront, 0, frontY, t, t + face)));
         getChildren().add(rect(totalW - t, frontY, t, t + face, pat(postFront, totalW - t, frontY, t, t + face)));
 
-        // Hücre etkileşim katmanı
+        // Clickable slots
         for (int i = 0; i < cols * rows; i++) {
             double cx = soilX + (i % cols) * cell;
             double cy = soilY + (i / cols) * cell;

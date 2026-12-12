@@ -59,7 +59,7 @@ public class MainScreenView {
     private BorderPane mainLayout;
     private WelcomeScreenView welcomeScreen;
     
-    // Bütün Sayfalar
+    // All pages
     private BorderPane cardGardenPage;
     private BorderPane topDownGardenPage;
     private PlantWikiView wikiView;
@@ -112,7 +112,7 @@ public class MainScreenView {
         return overlayRoot;
     }
 
-    // --- SİMÜLASYON DÖNGÜSÜ ---
+    // --- Simulation loop ---
 
     /**
      * Drives the passive SimulationClock from the JavaFX pulse (about 60 times a second).
@@ -155,7 +155,7 @@ public class MainScreenView {
         refreshSimulationInfo();
     }
 
-    // --- KONTROL BARI EYLEMLERİ (UC-14, UC-18) ---
+    // --- Control bar actions (UC-14, UC-18) ---
 
     /** FR-38: Pause while running, Resume while paused. */
     private void togglePause() {
@@ -232,7 +232,7 @@ public class MainScreenView {
         mainLayout.setPrefSize(1000, 650);
         mainLayout.setStyle("-fx-background-color: " + BG + ";");
 
-        // Sayfa Yapıları
+        // Pages
         cardGardenPage = createCardGardenPage();
         topDownGardenPage = createTopDownGardenPage();
         wikiView = new PlantWikiView();
@@ -263,7 +263,7 @@ public class MainScreenView {
             }
         );
 
-        // 1. Bitki Ekleme Pop-up Diyaloğu
+        // 1. Add plant dialog
         plantDialog = new AddPlantDialog(
             () -> hideAddPlantPopup(),
             (plantName) -> addPlantToTarget(plantName)
@@ -274,7 +274,7 @@ public class MainScreenView {
         bedDialog = new BedCapacityDialog(() -> bedDialog.setVisible(false));
         bedDialog.setVisible(false);
 
-        // 2. Hava Durumu Pop-up Diyaloğu
+        // 2. Weather settings dialog
         weatherDialog = new WeatherSettingsDialog(
             () -> weatherDialog.setVisible(false),
             (sunny, cloudy, rainy, offsetText) -> {
@@ -290,14 +290,14 @@ public class MainScreenView {
         );
         weatherDialog.setVisible(false);
 
-        // 3. Çift Onay / Riskli İşlem Pop-up Diyaloğu
+        // 3. Confirmation dialog for risky actions
         confirmationDialog = new ConfirmationDialog(
             () -> confirmationDialog.setVisible(false)
         );
         confirmationDialog.setVisible(false);
 
         harvestHistoryView = new HarvestHistoryView(() -> {
-            // Back to garden butonuna basılınca Top-Down sayfasına döner
+            // "Back to garden" goes back to the top-down page
             mainLayout.setCenter(topDownGardenPage);
         });
 
@@ -350,7 +350,7 @@ public class MainScreenView {
         return header;
     }
 
-    // Top-Down Görünümlü Sayfa
+    // Top-down page
     private BorderPane createTopDownGardenPage() {
     BorderPane page = new BorderPane();
     page.setTop(createControls());
@@ -385,7 +385,7 @@ public class MainScreenView {
     return page;
 }
 
-    // Kart Görünümlü Sayfa
+    // Card view page
     private BorderPane createCardGardenPage() {
         BorderPane page = new BorderPane();
         page.setTop(createControls());
@@ -429,7 +429,7 @@ public class MainScreenView {
 
         pauseBtn.setOnAction(e -> togglePause());
         addDayBtn.setOnAction(e -> advanceOneDay());
-        // RESET Butonuna Çift Onay Diyaloğunu Bağlama
+        // The Reset button asks for confirmation first
         resetBtn.setOnAction(e -> showResetConfirmationDialog());
 
         controls.getChildren().addAll(dayBadge, weatherBadge, spacer2, speedBox, pauseBtn, addDayBtn, resetBtn);
@@ -462,9 +462,9 @@ public class MainScreenView {
         return new VBox(controls, nav);
     }
 
-    // --- TETİKLEYİCİ POP-UP METODLARI ---
+    // --- Methods that open the dialogs ---
     
-    // Reset Onayı Tetikleyici (Resim 1)
+    // Opens the reset confirmation
     public void showResetConfirmationDialog() {
         confirmationDialog.showResetConfirmation(() -> {
             confirmationDialog.setVisible(false);
@@ -478,7 +478,7 @@ public class MainScreenView {
         confirmationDialog.setVisible(true);
     }
 
-    // Yatak Silme Onayı Tetikleyici (Resim 2)
+    // Opens the remove bed confirmation
     public void showRemoveBedConfirmationDialog(String bedName, Runnable onRemove) {
         confirmationDialog.showRemoveBedConfirmation(bedName, () -> {
             confirmationDialog.setVisible(false);
@@ -487,7 +487,7 @@ public class MainScreenView {
         confirmationDialog.setVisible(true);
     }
 
-    // Hasat Edilemez Uyarısı Tetikleyici (Resim 3)
+    // Opens the cannot harvest message
     public void showCannotHarvestDialog(String plantName, String bedName, int daysLeft) {
         confirmationDialog.showCannotHarvestWarning(plantName, bedName, daysLeft, () -> {
             confirmationDialog.setVisible(false);
@@ -651,7 +651,7 @@ public class MainScreenView {
         updateStatus("Navigate selected - browse the garden.");
     }
 
-    // --- SOL MENÜ ---
+    // --- Sidebar ---
     private VBox createSidebar() {
         VBox sidebar = new VBox(8);
         sidebar.setPrefWidth(200);
@@ -697,7 +697,7 @@ public class MainScreenView {
         return sidebar;
     }
 
-    // --- ESKİ KARTLI ORTA ALAN ---
+    // --- Card view ---
     private ScrollPane createCenterGrid() {
         bedsContainer = new FlowPane(16, 16);
         bedsContainer.setPadding(new Insets(20));

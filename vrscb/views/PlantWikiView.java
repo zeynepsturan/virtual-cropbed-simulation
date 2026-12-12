@@ -24,7 +24,7 @@ public class PlantWikiView extends BorderPane {
     private static final String LIME = AppStyles.LIME;
     private static final String WATER = AppStyles.WATER;
 
-    // Bitki veri modeli
+    // Plant data shown in the wiki
     private static class PlantData {
         String name, fallbackEmoji, iconAsset, description, seed, seedling, vegetative, flowering, mature, yield;
 
@@ -53,7 +53,7 @@ public class PlantWikiView extends BorderPane {
         }
     }
 
-    // Kategoriye göre bitki listesi
+    // Plants grouped by category
     private final Map<String, List<PlantData>> categoryMap = new LinkedHashMap<>(); //[cite: 14]
     private final List<PestData> pestData = Arrays.asList(
         new PestData("Aphid", "pest_aphid_0.png", "Sap-feeding insects that gather on young growth and can weaken plants.", "Fruiting, Legume"),
@@ -108,7 +108,7 @@ public class PlantWikiView extends BorderPane {
         setStyle("-fx-background-color: " + BG_DEEP + ";"); //[cite: 14]
         setPadding(new Insets(24)); //[cite: 14]
 
-        // --- Üst başlık ---
+        // --- Header ---
         Label title = new Label("Wiki"); //[cite: 14]
         title.setStyle("-fx-text-fill: " + TEXT + "; -fx-font-size: 22px; -fx-font-weight: bold;"); //[cite: 14]
 
@@ -143,7 +143,7 @@ public class PlantWikiView extends BorderPane {
         HBox.setHgrow(plantsTab, Priority.ALWAYS);
         HBox.setHgrow(pestsTab, Priority.ALWAYS);
 
-        // --- Sol: Bitki veya zararlı türleri ---
+        // --- Left: plant categories and pest types ---
         ListView<String> categoryList = new ListView<>(); //[cite: 14]
         categoryList.getItems().addAll(categoryMap.keySet());
         categoryList.setPrefWidth(200); //[cite: 14]
@@ -189,7 +189,7 @@ public class PlantWikiView extends BorderPane {
             }
         });
 
-        // --- Sağ: Seçilen Kategorideki Bitkilerin Detay Kartları (Scrollable) ---
+        // --- Right: detail cards of the selected category (scrollable) ---
         VBox plantsContainer = new VBox(16); //[cite: 14]
         plantsContainer.setPadding(new Insets(0, 8, 0, 0)); //[cite: 14]
 
@@ -198,7 +198,7 @@ public class PlantWikiView extends BorderPane {
         scrollPane.setStyle("-fx-background: " + BG_DEEP + "; -fx-background-color: " + BG_DEEP + "; -fx-border-color: transparent;"); //[cite: 14]
         HBox.setHgrow(scrollPane, Priority.ALWAYS); //[cite: 14]
 
-        // Seçili bitki veya zararlının detaylarını göster.
+        // Shows the details of the selected plant category or pest.
         categoryList.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, selectedCategory) -> {
             plantsContainer.getChildren().clear(); //[cite: 14]
             if (selectedCategory == null) return;
@@ -239,14 +239,14 @@ public class PlantWikiView extends BorderPane {
         setCenter(content); //[cite: 14]
     }
 
-    // Her bir bitki için alt alta açılan detay kartı
+    // Detail card of one plant
     private VBox createPlantDetailCard(PlantData p, String category) {
         VBox card = new VBox(14); //[cite: 14]
         card.setPadding(new Insets(18)); //[cite: 14]
         card.setStyle("-fx-background-color: " + SURFACE + "; -fx-background-radius: 14px; " //[cite: 14]
             + "-fx-border-color: " + BORDER + "; -fx-border-radius: 14px;");
 
-        // Sol üst ikon/logo düğümü (PNG İkon yoksa Emoji Düşer)
+        // Icon at the top left (an emoji if there is no PNG icon)
         Node iconNode = getPlantIconNode(p.iconAsset, p.fallbackEmoji, 48);
 
         Label nameLabel = new Label(p.name); //[cite: 14]
@@ -280,7 +280,7 @@ public class PlantWikiView extends BorderPane {
         description.setWrapText(true);
         description.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 13px;");
 
-        // Aşamalar Grid / HBox
+        // Growth stages
         HBox stagesRow = new HBox(8); //[cite: 14]
         stagesRow.getChildren().addAll(
             createStageTile("Seed", p.seed + " d"), //[cite: 14]
@@ -384,7 +384,7 @@ public class PlantWikiView extends BorderPane {
             return imageView;
         }
 
-        // İkon dosyası yoksa varsayılan emojiyi kullanır
+        // Uses the default emoji if there is no icon file
         Label emojiLabel = new Label(fallbackEmoji);
         emojiLabel.setStyle("-fx-font-size: 28px;");
         return emojiLabel;

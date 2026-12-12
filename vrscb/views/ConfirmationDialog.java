@@ -18,7 +18,7 @@ public class ConfirmationDialog extends VBox {
     private static final String TEXT = AppStyles.TEXT;
     private static final String LIME = AppStyles.LIME;
 
-    // Riskli İşlem (Silme / Sıfırlama) Rengi
+    // Colour of risky actions (remove / reset)
     private static final String DANGER_TEXT = AppStyles.ERROR_BORDER;
     private static final String DANGER_BG = AppStyles.ERROR_BG;
 
@@ -51,12 +51,12 @@ public class ConfirmationDialog extends VBox {
         titleLabel.setFont(Font.font("System", FontWeight.BOLD, 13));
         header.getChildren().add(titleLabel);
 
-        // --- İçerik (Düz Metin Mesajı) ---
+        // --- Content (plain message) ---
         messageLabel = new Label();
         messageLabel.setWrapText(true);
         messageLabel.setStyle("-fx-text-fill: " + TEXT + "; -fx-font-size: 13px; -fx-line-spacing: 3;");
         
-        // --- İçerik (Kırmızı Çerçeveli Uyarı Kutusu) ---
+        // --- Content (red warning box) ---
         warningBoxLabel = new Label();
         warningBoxLabel.setWrapText(true);
         warningBoxLabel.setMaxWidth(Double.MAX_VALUE);
@@ -94,7 +94,7 @@ public class ConfirmationDialog extends VBox {
         getChildren().addAll(header, contentBox, actions);
     }
 
-    // 1. SENARYO: Reset Simulation Onayı
+    // Reset simulation confirmation (FR-41)
     public void showResetConfirmation(Runnable onResetConfirm) {
         this.onConfirmAction = onResetConfirm;
         titleLabel.setText("Reset simulation?");
@@ -113,7 +113,7 @@ public class ConfirmationDialog extends VBox {
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
     }
 
-    // 2. SENARYO: Remove Bed Onayı
+    // Remove bed confirmation (FR-6)
     public void showRemoveBedConfirmation(String bedName, Runnable onRemoveConfirm) {
         this.onConfirmAction = onRemoveConfirm;
         titleLabel.setText("Remove " + bedName + "?");
@@ -171,7 +171,7 @@ public class ConfirmationDialog extends VBox {
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
     }
 
-    // 3. SENARYO: Cannot Harvest Uyarısı (Sadece OK Butonlu)
+    // Cannot harvest message (only an OK button)
     public void showCannotHarvestWarning(String plantName, String bedName, int daysLeft, Runnable onOk) {
         this.onConfirmAction = onOk;
         titleLabel.setText("Cannot harvest");
@@ -182,7 +182,7 @@ public class ConfirmationDialog extends VBox {
         warningBoxLabel.setVisible(true);
         warningBoxLabel.setManaged(true);
 
-        // Tek butonlu bilgi ekranı olduğu için Cancel'ı gizliyoruz
+        // Only one button is needed, so Cancel is hidden
         cancelBtn.setVisible(false);
         cancelBtn.setManaged(false);
 

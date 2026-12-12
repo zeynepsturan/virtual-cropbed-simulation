@@ -26,7 +26,7 @@ public class AddPlantDialog extends VBox {
     private static final String MUTED = AppStyles.MUTED;
     private static final String LIME = AppStyles.LIME;
 
-    // UYARI KUTUSU PALETİ
+    // Colours of the warning box
     private static final String ERR_BG = AppStyles.ERROR_BG;
     private static final String ERR_BORDER = AppStyles.ERROR_BORDER;
     private static final String ERR_TEXT = AppStyles.ERROR_TEXT;
@@ -60,19 +60,19 @@ public class AddPlantDialog extends VBox {
     }
 
     public AddPlantDialog(Runnable onCancel, java.util.function.Consumer<String> onPlant) {
-        // Genişlik sabit, yükseklik içeriğe tam oturacak (esnemeyecek)
+        // Fixed width; the height fits the content
         setPrefWidth(500);
         setMaxWidth(500);
         setMinWidth(500);
         
-        // Yüksekliğin StackPane/VBox tarafından uzatılmasını engelliyoruz
+        // Stops the StackPane/VBox from stretching the height
         setMaxHeight(Region.USE_PREF_SIZE);
 
         setStyle("-fx-background-color: " + BG + "; -fx-background-radius: 14px; "
             + "-fx-border-color: " + BORDER + "; -fx-border-radius: 14px; -fx-border-width: 1.5px; "
             + "-fx-effect: " + AppStyles.DIALOG_SHADOW + ";");
 
-        // --- Üst Header ---
+        // --- Header ---
         HBox header = new HBox();
         header.setPadding(new Insets(10, 18, 10, 18));
         header.setStyle("-fx-background-color: " + SURFACE + "; -fx-background-radius: 12px 12px 0 0; "
@@ -83,7 +83,7 @@ public class AddPlantDialog extends VBox {
         titleLabel.setFont(Font.font("System", FontWeight.BOLD, 13));
         header.getChildren().add(titleLabel);
 
-        // --- İçerik Alanı (Kategoriler) ---
+        // --- Content (categories) ---
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(6);
@@ -96,7 +96,7 @@ public class AddPlantDialog extends VBox {
         addCategoryRow(grid, 4, "Herb", new String[]{"Basil", "Mint", "Parsley"});
         addCategoryRow(grid, 5, "Brassica", new String[]{"Broccoli", "Cauliflower", "Cabbage"});
 
-        // --- Kırmızı Uyarı Kutusu ---
+        // --- Red warning box ---
         warningLabel = new Label();
         warningLabel.setWrapText(true);
         warningLabel.setMaxWidth(Double.MAX_VALUE);
@@ -109,7 +109,7 @@ public class AddPlantDialog extends VBox {
         warningLabel.setVisible(false);
         warningLabel.setManaged(false);
 
-        // --- Alt Aksiyon Butonları ---
+        // --- Action buttons ---
         HBox actions = new HBox(10);
         actions.setPadding(new Insets(10, 18, 12, 18));
         actions.setAlignment(Pos.CENTER_RIGHT);
@@ -211,7 +211,7 @@ public class AddPlantDialog extends VBox {
                 iv.setSmooth(true);
                 return iv;
             } catch (Exception e) {
-                System.out.println("Dialog ikonu yüklenemedi: " + iconFileName);
+                System.out.println("Could not load the dialog icon: " + iconFileName);
             }
         }
 

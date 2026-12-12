@@ -33,7 +33,7 @@ public class HarvestHistoryView extends BorderPane {
         setStyle("-fx-background-color: " + BG_DEEP + ";");
         setPadding(new Insets(24));
 
-        // --- Üst Bar ---
+        // --- Top bar ---
         Button backBtn = new Button("← Back to garden");
         backBtn.setPrefHeight(32);
         backBtn.setStyle("-fx-background-color: " + SURFACE + "; -fx-text-fill: " + TEXT + "; "
@@ -54,15 +54,15 @@ public class HarvestHistoryView extends BorderPane {
         topBar.setPadding(new Insets(0, 0, 18, 0));
         setTop(topBar);
 
-        // --- Tablo Tanımları ---
+        // --- Table columns ---
         table = new TableView<>();
         table.setMaxWidth(820);
         table.setPrefWidth(820);
 
-        // Sütunların alanı tam olarak doldurmasını sağlar (Sağdaki hayalet sütunu yok eder)
+        // The columns fill the whole width (no empty column on the right)
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
 
-        // Koyu Tema Tablo ve Başlık CSS Stili
+        // Dark table and header style
         table.setStyle(
             "-fx-background-color: " + SURFACE + "; " +
             "-fx-control-inner-background: " + SURFACE + "; " +
@@ -135,7 +135,7 @@ public class HarvestHistoryView extends BorderPane {
         table.getColumns().addAll(colId, colSpecies, colDay, colExp, colAct, colEff);
         table.setItems(records);
 
-        // Satırların arka planı ve hücre stilleri
+        // Row background and cell styles
         table.setRowFactory(tv -> new TableRow<>() {
             @Override
             protected void updateItem(HarvestRecord item, boolean empty) {
@@ -148,7 +148,7 @@ public class HarvestHistoryView extends BorderPane {
             }
         });
 
-        // --- Alt Toplam Barı ---
+        // --- Total bar ---
         totalYieldLabel = new Label("Total actual yield: 0.00 kg");
         totalYieldLabel.setStyle("-fx-text-fill: " + LIME + "; -fx-font-size: 13px; -fx-font-weight: bold;");
 

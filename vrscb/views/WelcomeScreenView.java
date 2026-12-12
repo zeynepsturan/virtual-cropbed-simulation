@@ -36,7 +36,7 @@ public class WelcomeScreenView extends VBox {
 
         setStyle("-fx-background-color: " + BG + ";");
 
-        // --- Logo / Görsel Alanı ---
+        // --- Logo ---
         ImageView logoView = new ImageView();
         File logoFile = AppAsset.resolve("assets/tomato_4_fruiting.png");
         if (logoFile.exists()) {
@@ -46,7 +46,7 @@ public class WelcomeScreenView extends VBox {
             logoView.setPreserveRatio(true);
         }
 
-        // --- Başlık & Alt Başlık ---
+        // --- Title and subtitle ---
         Label titleLabel = new Label("Virtual Raised-Bed Crop Simulator");
         titleLabel.setTextFill(Color.web(TEXT));
         titleLabel.setFont(Font.font("System", FontWeight.BOLD, 20));
@@ -58,7 +58,7 @@ public class WelcomeScreenView extends VBox {
         VBox titleBox = new VBox(6, logoView, titleLabel, subtitleLabel);
         titleBox.setAlignment(Pos.CENTER);
 
-        // --- Buton Kutusu ---
+        // --- Buttons ---
         VBox buttonBox = new VBox(12);
         buttonBox.setAlignment(Pos.CENTER);
         buttonBox.setMaxWidth(320);

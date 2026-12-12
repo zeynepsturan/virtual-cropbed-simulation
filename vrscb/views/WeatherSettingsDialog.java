@@ -79,7 +79,7 @@ public class WeatherSettingsDialog extends VBox {
         rainyValLabel = createValLabel("25 %");
         HBox rainyRow = createWeatherRow("🌧  Rainy", rainySlider, rainyValLabel);
 
-        // Dinamik Yüzde Takibi
+        // Live percentage totals
         sunnySlider.valueProperty().addListener((o, oldV, newV) -> updateTotals());
         cloudySlider.valueProperty().addListener((o, oldV, newV) -> updateTotals());
         rainySlider.valueProperty().addListener((o, oldV, newV) -> updateTotals());
