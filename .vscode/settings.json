@@ -1,0 +1,21 @@
+{
+    "java.project.encoding": "UTF-8",
+    "java.project.sourcePaths": [
+        "."
+    ],
+    "java.project.outputPath": "out",
+    "java.project.referencedLibraries": [
+        "vrscb\\lib\\**\\*.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.base.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.controls.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.fxml.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.graphics.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.media.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.swing.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx.web.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\javafx-swt.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\jdk.jsobject.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\jfx.incubator.input.jar",
+        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\jfx.incubator.richtext.jar"
+    ]
+}
