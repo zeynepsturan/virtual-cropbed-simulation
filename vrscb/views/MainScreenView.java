@@ -569,12 +569,16 @@ public class MainScreenView {
 
     /** FR-8, FR-9: plants the chosen species in the slot that was clicked. */
     private void addPlantToTarget(String plantName) {
-        if (lastTargetBed == null || lastTargetSlotIdx < 0) {
+        if (lastTargetBed == null) {
             hideAddPlantPopup();
             return;
         }
         try {
-            Plant plant = lastTargetBed.addPlant(Species.valueOf(plantName.toUpperCase(Locale.ROOT)), lastTargetSlotIdx);
+            Species species = Species.valueOf(plantName.toUpperCase(Locale.ROOT));
+            // A click on a card has no slot, so the first free place is used.
+            Plant plant = lastTargetSlotIdx < 0
+                ? lastTargetBed.addPlant(species)
+                : lastTargetBed.addPlant(species, lastTargetSlotIdx);
             updateStatus(plant.getName() + " planted in " + lastTargetBed.getName() + ".");
         } catch (GardenException ex) {
             updateError(ex.getMessage());
@@ -699,12 +703,7 @@ public class MainScreenView {
         bedsContainer.setPadding(new Insets(20));
         bedsContainer.setStyle("-fx-background-color: " + BG_DEEP + ";");
 
-        bedsContainer.getChildren().add(createBedCard("Bed 1", 1, 5, 0.60, 0.80));
-        bedsContainer.getChildren().add(createBedCard("Bed 2", 1, 4, 0.45, 0.75));
-        bedsContainer.getChildren().add(createBedCard("Bed 3", 0, 4, 0.50, 0.85));
-        bedsContainer.getChildren().add(createBedCard("Bed 4", 2, 6, 0.55, 0.70));
-        bedsContainer.getChildren().add(createBedCard("Bed 5", 4, 4, 0.65, 0.88));
-        bedsContainer.getChildren().add(createAddBedCard());
+        refreshCards();
 
         ScrollPane scrollPane = new ScrollPane(bedsContainer);
         scrollPane.setFitToWidth(true);
@@ -712,9 +711,22 @@ public class MainScreenView {
         return scrollPane;
     }
 
-    private VBox createBedCard(String title, int plants, int maxCapacity, double moisture, double quality) {
+    /** Draws one card for every bed of the model and the "Add Bed" card (FR-51). */
+    private void refreshCards() {
+        bedsContainer.getChildren().clear();
+        for (RaisedBed bed : backyard.getBeds()) {
+            bedsContainer.getChildren().add(createBedCard(bed));
+        }
+        bedsContainer.getChildren().add(createAddBedCard());
+    }
+
+    /**
+     * The card of a bed: its plants (one dot per place), the soil moisture and the soil quality of the model.
+     * Values are shown as percentages and a value in the warning colour needs attention (NFR-3).
+     */
+    private VBox createBedCard(RaisedBed bed) {
         VBox card = new VBox(8);
-        card.setPrefSize(235, 170);
+        card.setPrefSize(235, 190);
         card.setPadding(new Insets(14));
 
         String normal = "-fx-background-color: " + SURFACE + "; -fx-background-radius: 14px; "
@@ -725,7 +737,7 @@ public class MainScreenView {
         card.setOnMouseEntered(e -> card.setStyle(hover));
         card.setOnMouseExited(e -> card.setStyle(normal));
 
-        Label nameLabel = new Label(title);
+        Label nameLabel = new Label(bed.getName());
         nameLabel.setFont(Font.font("System", FontWeight.BOLD, 14));
         nameLabel.setTextFill(Color.web(TEXT));
 
@@ -734,36 +746,72 @@ public class MainScreenView {
 
         HBox dots = new HBox(4);
         dots.setAlignment(Pos.CENTER_RIGHT);
-        for (int i = 0; i < maxCapacity; i++) {
+        for (int i = 0; i < bed.getCapacity(); i++) {
+            Plant plant = bed.getPlantAt(i);
+            String fill = plant == null ? "transparent" : plant.isDead() ? AppStyles.ERROR_BORDER : LIME;
             Region dot = new Region();
             dot.setMinSize(9, 9);
             dot.setMaxSize(9, 9);
-            dot.setStyle(i < plants
-                ? "-fx-background-color: " + LIME + "; -fx-background-radius: 5px;"
+            dot.setStyle(plant != null
+                ? "-fx-background-color: " + fill + "; -fx-background-radius: 5px;"
                 : "-fx-background-color: transparent; -fx-border-color: " + BORDER + "; -fx-border-radius: 5px; -fx-background-radius: 5px;");
             dots.getChildren().add(dot);
         }
         HBox topRow = new HBox(6, nameLabel, sp, dots);
         topRow.setAlignment(Pos.CENTER_LEFT);
 
-        Label countLabel = new Label(plants + "/" + maxCapacity + " plants");
+        Label countLabel = new Label(bed.getPlantCount() + "/" + bed.getCapacity() + " plants");
         countLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 11px;");
 
-        Label mLabel = createStatLabel("💧 Moisture", (int) (moisture * 100));
-        ProgressBar mBar = createBar(moisture, WATER);
+        double moisture = bed.getSoil().getMoisture();
+        double quality = bed.getSoil().getQuality();
+        boolean moistureWarning = moisture < Config.HYDRATION_DRY_LIMIT || moisture > Config.HYDRATION_WATERLOGGED_LIMIT;
+        boolean qualityWarning = false; // a plant in the bed needs better soil (FR-22)
+        for (Plant plant : bed.getPlants()) {
+            qualityWarning |= !plant.isDead() && plant.isSoilInsufficient();
+        }
 
-        Label qLabel = createStatLabel("✦ Quality", (int) (quality * 100));
-        ProgressBar qBar = createBar(quality, LIME);
+        Label mLabel = createStatLabel("💧 Moisture", (int) Math.round(moisture * 100), moistureWarning);
+        ProgressBar mBar = createBar(moisture, moistureWarning ? AppStyles.AMBER : WATER);
+        Label qLabel = createStatLabel("✦ Quality", (int) Math.round(quality * 100), qualityWarning);
+        ProgressBar qBar = createBar(quality, qualityWarning ? AppStyles.AMBER : LIME);
 
-        card.getChildren().addAll(topRow, countLabel, mLabel, mBar, qLabel, qBar);
+        Button resize = createCardButton("Capacity");
+        resize.setOnAction(e -> showChangeCapacityDialog(bed));
+        Button remove = createCardButton("Remove");
+        remove.setOnAction(e -> showRemoveBedConfirmationDialog(bed.getName(), () -> removeBed(bed)));
+        HBox buttons = new HBox(8, resize, remove);
 
-        card.setOnMouseClicked(event -> showAddPlantPopup(title, plants, maxCapacity));
+        card.getChildren().addAll(topRow, countLabel, mLabel, mBar, qLabel, qBar, buttons);
+
+        // With a tool the click uses the tool on the bed; without a tool it adds a plant.
+        card.setOnMouseClicked(event -> {
+            if (backyard.getControlPanel().getSelectedTool() != null) {
+                applySelectedTool(bed, null);
+                return;
+            }
+            lastTargetBed = bed;
+            lastTargetSlotIdx = -1;
+            showAddPlantPopup(bed.getName(), bed.getPlantCount(), bed.getCapacity());
+        });
         return card;
+    }
+
+    private Button createCardButton(String text) {
+        Button button = new Button(text);
+        String normal = "-fx-background-color: transparent; -fx-text-fill: " + MUTED + "; -fx-font-size: 11px; "
+            + "-fx-border-color: " + BORDER + "; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: transparent; -fx-text-fill: " + LIME + "; -fx-font-size: 11px; "
+            + "-fx-border-color: " + LIME + "; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-cursor: hand;";
+        button.setStyle(normal);
+        button.setOnMouseEntered(e -> button.setStyle(hover));
+        button.setOnMouseExited(e -> button.setStyle(normal));
+        return button;
     }
 
     private VBox createAddBedCard() {
         VBox card = new VBox();
-        card.setPrefSize(235, 170);
+        card.setPrefSize(235, 190);
         card.setAlignment(Pos.CENTER);
 
         String normal = "-fx-background-color: transparent; -fx-border-color: " + BORDER + "; "
@@ -780,7 +828,7 @@ public class MainScreenView {
 
         card.setOnMouseEntered(e -> { card.setStyle(hover); addLabel.setStyle("-fx-text-fill: " + LIME + "; -fx-font-weight: bold; -fx-font-size: 13px;"); });
         card.setOnMouseExited(e -> { card.setStyle(normal); addLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-weight: bold; -fx-font-size: 13px;"); });
-        card.setOnMouseClicked(event -> showAddPlantPopup("New Bed", 0, 4));
+        card.setOnMouseClicked(event -> showAddBedDialog());
         return card;
     }
 
@@ -825,9 +873,10 @@ public class MainScreenView {
         return l;
     }
 
-    private Label createStatLabel(String name, int percent) {
-        Label l = new Label(name + "  " + percent + "%");
-        l.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 11px;");
+    private Label createStatLabel(String name, int percent, boolean warning) {
+        Label l = new Label(name + "  " + percent + "%" + (warning ? "  ⚠" : ""));
+        l.setStyle("-fx-text-fill: " + (warning ? AppStyles.AMBER : MUTED) + "; -fx-font-size: 11px;"
+            + (warning ? " -fx-font-weight: bold;" : ""));
         return l;
     }
 
@@ -1025,6 +1074,7 @@ public class MainScreenView {
     /** Draws the garden and the harvest total from the model again. */
     private void refreshGarden() {
         topDownGardenView.refresh();
+        refreshCards();
         showHarvestTotal();
         harvestHistoryView.setRecords(backyard.getHarvestHistory());
     }
