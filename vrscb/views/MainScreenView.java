@@ -17,8 +17,12 @@ import javafx.scene.text.FontWeight;
 
 import javafx.animation.AnimationTimer;
 import vrscb.model.Backyard;
+import vrscb.model.Config;
 import vrscb.model.ControlPanel;
 import vrscb.model.GardenException;
+import vrscb.model.Plant;
+import vrscb.model.RaisedBed;
+import vrscb.model.Species;
 import vrscb.model.SimulationClock;
 import vrscb.model.SimulationSpeed;
 import vrscb.model.Weather;
@@ -62,8 +66,9 @@ public class MainScreenView {
 
     private TopDownGardenView topDownGardenView;
     private final ImageView toolCursorView = new ImageView();
-    private int lastTargetBedIdx = -1;
+    private RaisedBed lastTargetBed;
     private int lastTargetSlotIdx = -1;
+    private BedCapacityDialog bedDialog;
     private String activeToolName = "Navigate";
     
     private FlowPane bedsContainer;
@@ -122,6 +127,7 @@ public class MainScreenView {
                 lastFrame = now;
                 if (clock.update(elapsedSeconds)) {
                     refreshSimulationInfo();
+                    topDownGardenView.refresh();
                 }
             }
         };
@@ -160,6 +166,7 @@ public class MainScreenView {
         try {
             clock.advanceOneDay();
             refreshSimulationInfo();
+            topDownGardenView.refresh();
             updateStatus("Advanced to day " + clock.getDay() + ".");
         } catch (GardenException ex) {
             updateStatus(ex.getMessage());
@@ -250,14 +257,13 @@ public class MainScreenView {
         // 1. Bitki Ekleme Pop-up Diyaloğu
         plantDialog = new AddPlantDialog(
             () -> hideAddPlantPopup(),
-            (plantName) -> {
-                if (lastTargetBedIdx != -1 && lastTargetSlotIdx != -1) {
-                    topDownGardenView.addPlantToSlot(lastTargetBedIdx, lastTargetSlotIdx, plantName);
-                }
-                hideAddPlantPopup();
-            }
+            (plantName) -> addPlantToTarget(plantName)
         );
         plantDialog.setVisible(false);
+
+        // Bed capacity dialog (add bed, change capacity)
+        bedDialog = new BedCapacityDialog(() -> bedDialog.setVisible(false));
+        bedDialog.setVisible(false);
 
         // 2. Hava Durumu Pop-up Diyaloğu
         weatherDialog = new WeatherSettingsDialog(
@@ -286,7 +292,7 @@ public class MainScreenView {
             mainLayout.setCenter(topDownGardenPage);
         });
 
-        overlayRoot = new StackPane(mainLayout, plantDialog, weatherDialog, confirmationDialog, welcomeScreen);
+        overlayRoot = new StackPane(mainLayout, plantDialog, weatherDialog, bedDialog, confirmationDialog, welcomeScreen);
         toolCursorView.setFitWidth(40);
         toolCursorView.setFitHeight(40);
         toolCursorView.setPreserveRatio(true);
@@ -341,18 +347,21 @@ public class MainScreenView {
     page.setTop(createControls());
     page.setLeft(createSidebar());
     
-    topDownGardenView = new TopDownGardenView();
-    
-    // Boş bir slota tıklandığında AddPlantDialog açılır
-    topDownGardenView.setOnSlotClickCallback((bedName, currentCount, maxCapacity, bedIdx, slotIdx) -> {
+    topDownGardenView = new TopDownGardenView(backyard);
+
+    // A click on an empty slot opens the AddPlantDialog (only with the Navigate tool).
+    topDownGardenView.setOnEmptySlotClicked((bed, slotIdx) -> {
         if (!"Navigate".equals(activeToolName)) return;
-        this.lastTargetBedIdx = bedIdx;
+        this.lastTargetBed = bed;
         this.lastTargetSlotIdx = slotIdx;
-        showAddPlantPopup(bedName, currentCount, maxCapacity);
+        showAddPlantPopup(bed.getName(), bed.getPlantCount(), bed.getCapacity());
     });
-    topDownGardenView.setOnPlantSlotClickCallback((bedName, bedIdx, slotIdx) -> {
-        updateStatus(activeToolName + " selected - applied to " + bedName + ", plant slot " + (slotIdx + 1) + ".");
+    topDownGardenView.setOnPlantSlotClicked((bed, slotIdx) -> {
+        updateStatus(activeToolName + " selected - applied to " + bed.getName() + ", plant slot " + (slotIdx + 1) + ".");
     });
+    topDownGardenView.setOnResizeBedRequested(this::showChangeCapacityDialog);
+    topDownGardenView.setOnRemoveBedRequested(bed ->
+        showRemoveBedConfirmationDialog(bed.getName(), () -> removeBed(bed)));
 
     page.setCenter(topDownGardenView);
     page.setBottom(createStatusBar());
@@ -444,6 +453,7 @@ public class MainScreenView {
             // FR-41: day 0, PAUSED; plants, pests and harvest history removed; beds kept.
             backyard.reset();
             refreshSimulationInfo();
+            topDownGardenView.refresh();
             updateStatus("Simulation reset to day 0. Press Resume to start again.");
         });
         confirmationDialog.setVisible(true);
@@ -452,7 +462,6 @@ public class MainScreenView {
     // Yatak Silme Onayı Tetikleyici (Resim 2)
     public void showRemoveBedConfirmationDialog(String bedName, Runnable onRemove) {
         confirmationDialog.showRemoveBedConfirmation(bedName, () -> {
-            System.out.println(bedName + " Removed!");
             confirmationDialog.setVisible(false);
             onRemove.run();
         });
@@ -465,6 +474,69 @@ public class MainScreenView {
             confirmationDialog.setVisible(false);
         });
         confirmationDialog.setVisible(true);
+    }
+
+    /** FR-3, FR-4: asks for the capacity of a new bed. */
+    private void showAddBedDialog() {
+        bedDialog.open("Add bed", "A new raised bed with its own soil is added to the backyard (up to "
+            + Config.MAX_BEDS + " beds).", "Add bed", "3", text -> {
+            // The model checks the capacity and the number of beds and throws a GardenException.
+            RaisedBed bed = backyard.addBed(RaisedBed.parseCapacity(text));
+            bedDialog.setVisible(false);
+            topDownGardenView.refresh();
+            updateStatus(bed.getName() + " added with room for " + bed.getCapacity() + " plants.");
+        });
+    }
+
+    /** FR-5: changes the capacity of a bed. */
+    private void showChangeCapacityDialog(RaisedBed bed) {
+        bedDialog.open("Change capacity of " + bed.getName(),
+            bed.getName() + " has " + bed.getPlantCount() + " of " + bed.getCapacity() + " places in use.",
+            "Change", String.valueOf(bed.getCapacity()), text -> {
+                bed.setCapacity(RaisedBed.parseCapacity(text));
+                bedDialog.setVisible(false);
+                topDownGardenView.refresh();
+                updateStatus(bed.getName() + " now has room for " + bed.getCapacity() + " plants.");
+            });
+    }
+
+    /** FR-6: the bed was confirmed for removal; its soil, plants and pests are removed with it. */
+    private void removeBed(RaisedBed bed) {
+        String name = bed.getName();
+        backyard.removeBed(bed);
+        topDownGardenView.refresh();
+        updateStatus(name + " removed.");
+    }
+
+    /** FR-2: a new backyard has no beds and starts again at day 0. */
+    private void showNewBackyardConfirmation() {
+        confirmationDialog.showCreateNewBackyardConfirmation(() -> {
+            confirmationDialog.setVisible(false);
+            for (RaisedBed bed : new ArrayList<>(backyard.getBeds())) {
+                backyard.removeBed(bed);
+            }
+            backyard.reset();
+            refreshSimulationInfo();
+            topDownGardenView.refresh();
+            updateStatus("New backyard created. Add a bed to start.");
+        });
+        confirmationDialog.setVisible(true);
+    }
+
+    /** FR-8, FR-9: plants the chosen species in the slot that was clicked. */
+    private void addPlantToTarget(String plantName) {
+        if (lastTargetBed == null || lastTargetSlotIdx < 0) {
+            hideAddPlantPopup();
+            return;
+        }
+        try {
+            Plant plant = lastTargetBed.addPlant(Species.valueOf(plantName.toUpperCase(Locale.ROOT)), lastTargetSlotIdx);
+            updateStatus(plant.getName() + " planted in " + lastTargetBed.getName() + ".");
+        } catch (GardenException ex) {
+            updateStatus(ex.getMessage());
+        }
+        hideAddPlantPopup();
+        topDownGardenView.refresh();
     }
 
     public void showAddPlantPopup(String bedName, int current, int capacity) {
@@ -558,6 +630,9 @@ public class MainScreenView {
         Label backyardTitle = createSectionTitle("BACKYARD");
         Button addBedBtn = createSidebarAction("+  Add Bed");
         Button newBackyardBtn = createSidebarAction("New Backyard");
+
+        addBedBtn.setOnAction(e -> showAddBedDialog());
+        newBackyardBtn.setOnAction(e -> showNewBackyardConfirmation());
 
         sidebar.getChildren().addAll(
             toolsTitle, navigate, wateringCan, fertilizer, soilTiller, pestControl, harvesting,
