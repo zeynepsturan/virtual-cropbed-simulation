@@ -81,7 +81,8 @@ public class ConfirmationDialog extends VBox {
         cancelBtn.setOnAction(e -> onCancel.run());
 
         actionBtn = new Button();
-        actionBtn.setPrefSize(84, 30);
+        actionBtn.setMinWidth(84);
+        actionBtn.setPrefHeight(30);
         actionBtn.setOnAction(e -> {
             if (onConfirmAction != null) {
                 onConfirmAction.run();
