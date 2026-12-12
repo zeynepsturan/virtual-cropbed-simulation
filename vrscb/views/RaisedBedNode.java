@@ -4,6 +4,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
+import javafx.animation.Interpolator;
+import javafx.animation.ScaleTransition;
 import javafx.animation.Timeline;
 import javafx.scene.Group;
 import javafx.scene.control.Label;
@@ -12,6 +14,7 @@ import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelReader;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.*;
@@ -34,7 +37,9 @@ public class RaisedBedNode extends Group {
     private static final double A_CELL = 128, A_T = 28, A_INNER = 40, A_FACE = 56;
 
     private static Image postBack, backMid, side, frontMid, postFront, soilDry;
+    private static Image warningIcon;
     private static final Map<PestType, Image[]> pestFrames = new EnumMap<>(PestType.class);
+    private static final Map<Image, Double> OPAQUE_TOP_CACHE = new HashMap<>();
     private static boolean loaded;
 
     private final int capacity, cols, rows;
@@ -44,6 +49,8 @@ public class RaisedBedNode extends Group {
     private final Rectangle soil;
     private final Group plantLayer = new Group();
     private final Map<Integer, ImageView> plantViews = new HashMap<>();
+    private final Map<Integer, ImageView> healthWarningViews = new HashMap<>();
+    private final Map<Integer, ScaleTransition> healthWarningAnimations = new HashMap<>();
     private final Map<Integer, Tooltip> plantTooltips = new HashMap<>();
     private final Map<Integer, Rectangle> slotRects = new HashMap<>();
     private final Map<ImageView, Timeline> pestAnimations = new HashMap<>();
@@ -180,6 +187,102 @@ public class RaisedBedNode extends Group {
         double imgHeight = plantImage.getHeight() * (plantWidth / plantImage.getWidth());
         iv.setLayoutX(getSlotCenterX(slotIndex) - (plantWidth / 2.0));
         iv.setLayoutY(getSlotCenterY(slotIndex) - (imgHeight / 2.0) - (cell * 0.10));
+        ImageView warning = healthWarningViews.get(slotIndex);
+        if (warning != null) {
+            positionHealthWarning(slotIndex, warning);
+        }
+    }
+
+    /** Shows a pulsing warning above a plant whose health is critical. */
+    public void setPlantHealthWarning(int slotIndex, boolean critical) {
+        ImageView plant = plantViews.get(slotIndex);
+        if (!critical || plant == null) {
+            removeHealthWarning(slotIndex);
+            return;
+        }
+
+        ImageView warning = healthWarningViews.get(slotIndex);
+        if (warning == null) {
+            if (warningIcon == null) {
+                warningIcon = loadRequired("warning_icon.png");
+            }
+            warning = new ImageView(warningIcon);
+            warning.setFitWidth(18);
+            warning.setFitHeight(18);
+            warning.setPreserveRatio(true);
+            warning.setMouseTransparent(true);
+            warning.setSmooth(true);
+            healthWarningViews.put(slotIndex, warning);
+            plantLayer.getChildren().add(warning);
+            positionHealthWarning(slotIndex, warning);
+
+            ScaleTransition pulse = new ScaleTransition(Duration.millis(800), warning);
+            pulse.setFromX(1.0);
+            pulse.setToX(1.15);
+            pulse.setFromY(1.0);
+            pulse.setToY(1.15);
+            pulse.setCycleCount(Animation.INDEFINITE);
+            pulse.setAutoReverse(true);
+            pulse.setInterpolator(Interpolator.EASE_BOTH);
+            healthWarningAnimations.put(slotIndex, pulse);
+            pulse.play();
+        } else {
+            positionHealthWarning(slotIndex, warning);
+        }
+        warning.toFront();
+    }
+
+    private void positionHealthWarning(int slotIndex, ImageView warning) {
+        ImageView plant = plantViews.get(slotIndex);
+        if (plant == null) return;
+
+        double plantWidth = plant.getBoundsInLocal().getWidth();
+        double plantHeight = plant.getBoundsInLocal().getHeight();
+        double visibleTopY = plant.getLayoutY() + opaqueTop(plant.getImage()) * plantHeight;
+        double iconCenterX = plant.getLayoutX() + plantWidth / 2.0;
+
+        for (ImageView pest : shownPestViews.getOrDefault(slotIndex, List.of())) {
+            double pestHeight = pest.getBoundsInLocal().getHeight();
+            double pestTopY = pest.getLayoutY() + pest.getTranslateY()
+                + opaqueTop(pest.getImage()) * pestHeight;
+            if (pestTopY < visibleTopY) {
+                visibleTopY = pestTopY;
+                iconCenterX = pest.getLayoutX() + pest.getBoundsInLocal().getWidth() / 2.0;
+            }
+        }
+
+        double iconSize = cell * 0.30;
+        warning.setFitWidth(iconSize);
+        warning.setFitHeight(iconSize);
+        warning.setLayoutX(iconCenterX - iconSize / 2.0);
+        warning.setLayoutY(visibleTopY - iconSize - 3);
+    }
+
+    /** Returns the first row containing a pixel with more than 10% opacity, normalized to image height. */
+    private static double opaqueTop(Image image) {
+        return OPAQUE_TOP_CACHE.computeIfAbsent(image, img -> {
+            PixelReader pixels = img.getPixelReader();
+            if (pixels == null) {
+                throw new IllegalStateException("Unable to inspect plant or pest image pixels: " + img.getUrl());
+            }
+            int width = (int) img.getWidth();
+            int height = (int) img.getHeight();
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    if (pixels.getColor(x, y).getOpacity() > 0.1) {
+                        return y / (double) height;
+                    }
+                }
+            }
+            return 0.0;
+        });
+    }
+
+    private void removeHealthWarning(int slotIndex) {
+        ScaleTransition pulse = healthWarningAnimations.remove(slotIndex);
+        if (pulse != null) pulse.stop();
+        ImageView warning = healthWarningViews.remove(slotIndex);
+        if (warning != null) plantLayer.getChildren().remove(warning);
     }
 
     /** True if a plant picture is shown in the slot. */
@@ -204,6 +307,7 @@ public class RaisedBedNode extends Group {
     }
 
     public void removePlant(int slotIndex) {
+        removeHealthWarning(slotIndex);
         if (plantViews.containsKey(slotIndex)) {
             ImageView iv = plantViews.get(slotIndex);
             Tooltip tooltip = plantTooltips.get(slotIndex);
@@ -294,6 +398,13 @@ public class RaisedBedNode extends Group {
         pestAnimations.clear();
         shownPestTypes.clear();
         shownPestViews.clear();
+    }
+
+    public void dispose() {
+        clearPests();
+        for (int slot : new ArrayList<>(healthWarningViews.keySet())) {
+            removeHealthWarning(slot);
+        }
     }
 
     private static Image[] getPestFrames(PestType type) {

@@ -29,7 +29,7 @@ final class PlantTooltip {
     private static final String MUTED = AppStyles.MUTED;
     private static final String WARNING = "#ff8a65";
     /** The RAD gives no limit for health, so a plant with less than 30 % health is marked. */
-    private static final double HEALTH_WARNING = 0.30;
+    static final double HEALTH_WARNING = 0.30;
 
     /** The small pictures are loaded once, because the tooltip is rewritten at every refresh. */
     private static final Map<String, Image> ICONS = new HashMap<>();

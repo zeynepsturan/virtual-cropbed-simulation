@@ -23,15 +23,12 @@ public class PestControlTool implements GardenTool {
         }
         int remaining = countPests(bed);
         int removed = before - remaining;
-        String target = plant == null
-                ? "Treated the pests in " + bed.getName()
-                : "Applied pest control to " + bed.getName() + " (selected plant: " + plant.getName() + ")";
-        String message = target + ": " + removed
-                + (removed == 1 ? " pest" : " pests") + " removed";
+        String target = plant == null ? bed.getName() : plant.getName() + " (" + bed.getName() + ")";
+        String message = "Pest control: " + target + ", " + removed
+                + (removed == 1 ? " pest removed" : " pests removed");
         return remaining == 0
-                ? message + ", no pests left."
-                : message + ", " + remaining + " still active. Treat again to remove "
-                        + (remaining == 1 ? "it." : "them.");
+                ? message + "; no pests remain."
+                : message + "; " + remaining + (remaining == 1 ? " pest remains." : " pests remain.");
     }
 
     private static int countPests(RaisedBed bed) {

@@ -372,9 +372,13 @@ public class GardenManagementTests {
         Backyard yard = backyard();
         ControlPanel panel = yard.getControlPanel();
         RaisedBed bed = yard.addBed(2);
-        bed.addPlant(Species.TOMATO);
+        Plant cabbage = bed.addPlant(Species.CABBAGE);
         panel.selectTool(panel.getTool(PestControlTool.class));
         check(rejected(() -> panel.applySelectedTool(bed)), "pest control without pests is rejected (FR-27)");
+        cabbage.addPest(PestType.CATERPILLAR.create());
+        String message = panel.applySelectedTool(bed, cabbage);
+        check(message.contains("Pest control: Cabbage (Bed 1), 1 pest removed; no pests remain."),
+            "pest control feedback is concise and identifies the selected plant and bed");
     }
 
     static void testHarvestRejections() {

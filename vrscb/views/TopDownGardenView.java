@@ -314,7 +314,11 @@ public class TopDownGardenView extends ScrollPane {
         if (gridCols <= 0 || gridRows <= 0) return;
 
         // Forget the beds that are not in the model any more.
-        bedViews.keySet().removeIf(bed -> !backyard.getBeds().contains(bed));
+        bedViews.entrySet().removeIf(entry -> {
+            if (backyard.getBeds().contains(entry.getKey())) return false;
+            entry.getValue().node.dispose();
+            return true;
+        });
 
         List<Node> wanted = new ArrayList<>();
         int curCol = 1, curRow = 1, lineMaxRows = 0;
@@ -323,7 +327,7 @@ public class TopDownGardenView extends ScrollPane {
             BedView view = bedViews.get(modelBed);
             if (view == null || view.node.getCapacity() != modelBed.getCapacity()
                     || !view.name.equals(modelBed.getName())) {
-                if (view != null) view.node.clearPests();
+                if (view != null) view.node.dispose();
                 view = createBedView(modelBed);
                 bedViews.put(modelBed, view);
             }
@@ -379,6 +383,7 @@ public class TopDownGardenView extends ScrollPane {
             Plant plant = modelBed.getPlantAt(slot);
             if (plant == null) {
                 if (bedNode.hasPlant(slot)) bedNode.removePlant(slot);
+                bedNode.setPlantHealthWarning(slot, false);
                 view.shownPlants[slot] = null;
                 bedNode.showPests(slot, new ArrayList<>());
                 continue;
@@ -397,6 +402,8 @@ public class TopDownGardenView extends ScrollPane {
                 pests.add(pest.getType());
             }
             bedNode.showPests(slot, pests);
+            bedNode.setPlantHealthWarning(slot,
+                plant.getHealth() < PlantTooltip.HEALTH_WARNING);
         }
     }
 
