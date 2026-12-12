@@ -132,6 +132,27 @@ public class ConfirmationDialog extends VBox {
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
     }
 
+    // Remove plant confirmation (FR-10); also used for a DEAD plant
+    public void showRemovePlantConfirmation(String plantName, String bedName, boolean dead, Runnable onRemoveConfirm) {
+        this.onConfirmAction = onRemoveConfirm;
+        titleLabel.setText("Remove " + plantName + " from " + bedName + "?");
+        messageLabel.setText((dead ? "This plant is dead. " : "")
+            + "The plant and its pests will be removed from the bed and its place becomes free. "
+            + "Harvest records are kept in the history.");
+
+        messageLabel.setVisible(true);
+        messageLabel.setManaged(true);
+        warningBoxLabel.setVisible(false);
+        warningBoxLabel.setManaged(false);
+
+        cancelBtn.setVisible(true);
+        cancelBtn.setManaged(true);
+
+        actionBtn.setText("Remove");
+        actionBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: " + DANGER_TEXT + "; "
+            + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
+    }
+
     public void showCreateNewBackyardConfirmation(Runnable onConfirm) {
         this.onConfirmAction = onConfirm;
         titleLabel.setText("Create a new backyard?");

@@ -362,8 +362,11 @@ public class MainScreenView {
         showAddPlantPopup(bed.getName(), bed.getPlantCount(), bed.getCapacity());
     });
     topDownGardenView.setOnPlantSlotClicked((bed, slotIdx) -> {
+        Plant plant = bed.getPlantAt(slotIdx);
         if (backyard.getControlPanel().getSelectedTool() != null) {
-            applySelectedTool(bed, bed.getPlantAt(slotIdx));
+            applySelectedTool(bed, plant);
+        } else {
+            showRemovePlantConfirmation(bed, plant); // FR-10
         }
     });
     topDownGardenView.setOnResizeBedRequested(this::showChangeCapacityDialog);
@@ -542,6 +545,17 @@ public class MainScreenView {
             updateError(ex.getMessage());
         }
         refreshGarden();
+    }
+
+    /** FR-10: asks before a plant, also a DEAD one, is removed; its harvest records stay in the history. */
+    private void showRemovePlantConfirmation(RaisedBed bed, Plant plant) {
+        confirmationDialog.showRemovePlantConfirmation(plant.getName(), bed.getName(), plant.isDead(), () -> {
+            confirmationDialog.setVisible(false);
+            bed.removePlant(plant);
+            refreshGarden();
+            updateStatus(plant.getName() + " removed from " + bed.getName() + ". Its place is free again.");
+        });
+        confirmationDialog.setVisible(true);
     }
 
     /** FR-8, FR-9: plants the chosen species in the slot that was clicked. */
