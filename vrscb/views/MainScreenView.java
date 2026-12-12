@@ -442,7 +442,10 @@ public class MainScreenView {
         });
 
         Button harvestHistoryBtn = createLinkButton("🕘  Harvest history");
-        harvestHistoryBtn.setOnAction(e -> mainLayout.setCenter(harvestHistoryView));
+        harvestHistoryBtn.setOnAction(e -> {
+            harvestHistoryView.setRecords(backyard.getHarvestHistory());
+            mainLayout.setCenter(harvestHistoryView);
+        });
 
         Region spacer3 = new Region();
         HBox.setHgrow(spacer3, Priority.ALWAYS);
@@ -997,5 +1000,6 @@ public class MainScreenView {
     private void refreshGarden() {
         topDownGardenView.refresh();
         showHarvestTotal();
+        harvestHistoryView.setRecords(backyard.getHarvestHistory());
     }
 }
