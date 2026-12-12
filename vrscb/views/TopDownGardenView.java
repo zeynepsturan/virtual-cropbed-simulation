@@ -1,132 +1,87 @@
 package vrscb.views;
 
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Rectangle;
-import vrscb.model.PestType;
+import vrscb.model.Backyard;
+import vrscb.model.Pest;
+import vrscb.model.Plant;
+import vrscb.model.RaisedBed;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
+import java.util.function.Consumer;
 
+/**
+ * Top-down picture of the backyard. It shows the beds and plants of the {@link Backyard} model
+ * and keeps no garden data of its own; {@link #refresh()} draws the model again.
+ */
 public class TopDownGardenView extends ScrollPane {
 
     private static final String BG_DEEP = AppStyles.BG_DEEP;
     private static final String LIME = AppStyles.LIME;
-    private static final int MAX_BEDS = 10;
-    private static final int MIN_CAP = 1, MAX_CAP = 10;
-    private static final String[] PLANT_ASSETS = {
-        "tomato", "pepper", "cucumber", "carrot", "radish",
-        "spinach", "arugula", "beet", "lettuce", "bean", "pea",
-        "basil", "mint", "parsley", "broccoli", "cauliflower", "cabbage"
-    };
+    /** Space kept free for the vertical scroll bar when there are more beds than fit on the screen. */
+    private static final double SCROLL_BAR_SPACE = 14;
 
+    private final Backyard backyard;
     private final double tileSize = 60;
 
     private Image grassTileImage;
     private Image grassTuftImage;
-    
-    private final Map<Integer, Image> plantImages = new HashMap<>();
 
     private GridPane grassGrid;
     private Pane bedLayer;
 
-    private final List<Integer> bedCapacities = new ArrayList<>();
-    private final Map<Integer, Map<Integer, Integer>> plantTypes = new HashMap<>();
-
+    private double viewWidth, viewHeight;
     private int gridCols, gridRows;
     private double gridOffsetX, gridOffsetY;
 
-    // Pop-up Callback Arayüzü
+    /** A click on a slot of a bed (the slot number starts at 0). */
     public interface SlotClickCallback {
-        void onEmptySlotClicked(String bedName, int currentCount, int maxCapacity, int bedIdx, int slotIdx);
+        void onSlotClicked(RaisedBed bed, int slotIdx);
     }
 
-    private SlotClickCallback slotClickCallback;
-    private PlantSlotClickCallback plantSlotClickCallback;
+    private SlotClickCallback emptySlotCallback;
+    private SlotClickCallback plantSlotCallback;
+    private Consumer<RaisedBed> removeBedCallback = bed -> { };
+    private Consumer<RaisedBed> resizeBedCallback = bed -> { };
 
-    public void setOnSlotClickCallback(SlotClickCallback callback) {
-        this.slotClickCallback = callback;
+    public void setOnEmptySlotClicked(SlotClickCallback callback) {
+        this.emptySlotCallback = callback;
     }
 
-    public interface PlantSlotClickCallback {
-        void onPlantSlotClicked(String bedName, int bedIdx, int slotIdx);
+    public void setOnPlantSlotClicked(SlotClickCallback callback) {
+        this.plantSlotCallback = callback;
     }
 
-    public void setOnPlantSlotClickCallback(PlantSlotClickCallback callback) {
-        this.plantSlotClickCallback = callback;
+    /** Called when the Gardener presses the remove button of a bed (the GUI asks for confirmation, FR-6). */
+    public void setOnRemoveBedRequested(Consumer<RaisedBed> callback) {
+        this.removeBedCallback = callback;
     }
 
-    public TopDownGardenView() {
+    /** Called when the Gardener presses the capacity button of a bed (FR-5). */
+    public void setOnResizeBedRequested(Consumer<RaisedBed> callback) {
+        this.resizeBedCallback = callback;
+    }
+
+    public TopDownGardenView(Backyard backyard) {
+        this.backyard = Objects.requireNonNull(backyard, "backyard");
         loadAssets();
         createUI();
-
-        bedCapacities.addAll(List.of(3, 7, 10));
-
-        setPlantType(0, 0, 1); // Tomato
-        setPlantType(0, 1, 2); // Pepper
-        setPlantType(0, 2, 5); // Radish
-
-        setPlantType(1, 0, 1);
-        setPlantType(1, 1, 2);
-        setPlantType(1, 2, 3); // Cucumber
-        setPlantType(1, 3, 4); // Carrot
     }
 
-    public void addPlantToSlot(int bedIdx, int slotIdx, String plantName) {
-        int assetType = getAssetIndexByName(plantName);
-        if (assetType != -1) {
-            setPlantType(bedIdx, slotIdx, assetType);
-            layoutBeds();
-        }
-    }
-
-    private int getAssetIndexByName(String plantName) {
-        for (int i = 0; i < PLANT_ASSETS.length; i++) {
-            if (PLANT_ASSETS[i].equalsIgnoreCase(plantName)) {
-                return i + 1;
-            }
-        }
-        return 1; // Bulunamazsa varsayılan Tomato
-    }
-
-    private void setPlantType(int bedIndex, int slotIndex, int type) {
-        plantTypes.computeIfAbsent(bedIndex, k -> new HashMap<>()).put(slotIndex, type);
-    }
-
-    public boolean tryAddBed(String capacityText) {
-        int capacity;
-        try {
-            capacity = Integer.parseInt(capacityText.trim());
-        } catch (NumberFormatException ex) {
-            showError("Bed kapasitesi 1 ile 10 arasında bir tam sayı olmalıdır.");
-            return false;
-        }
-        if (capacity < MIN_CAP || capacity > MAX_CAP) {
-            showError("Bed kapasitesi 1 ile 10 arasında bir tam sayı olmalıdır.");
-            return false;
-        }
-        if (bedCapacities.size() >= MAX_BEDS) {
-            showError("Bahçede en fazla " + MAX_BEDS + " bed olabilir.");
-            return false;
-        }
-        bedCapacities.add(capacity);
-        layoutBeds();
-        return true;
-    }
-
-    private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR, message);
-        alert.setHeaderText(null);
-        alert.showAndWait();
+    /** Draws the beds, plants and pests of the model again. Call it after every change of the model. */
+    public void refresh() {
+        buildGrid();
     }
 
     private void loadAssets() {
@@ -136,15 +91,8 @@ public class TopDownGardenView extends ScrollPane {
 
             File tuftFile = AppAsset.resolve("assets/grass_tuft.png");
             if (tuftFile.exists()) grassTuftImage = new Image(tuftFile.toURI().toString());
-
-            for (int i = 0; i < PLANT_ASSETS.length; i++) {
-                File plantFile = AppAsset.resolve("assets/" + PLANT_ASSETS[i] + "_4_fruiting.png");
-                if (plantFile.exists()) {
-                    plantImages.put(i + 1, new Image(plantFile.toURI().toString()));
-                }
-            }
         } catch (Exception e) {
-            System.out.println("Asset yükleme hatası: " + e.getMessage());
+            System.out.println("Could not load the grass pictures: " + e.getMessage());
         }
     }
 
@@ -158,12 +106,13 @@ public class TopDownGardenView extends ScrollPane {
         bedLayer.setPickOnBounds(false);
 
         StackPane world = new StackPane(grassGrid, bedLayer);
+        world.setAlignment(Pos.TOP_LEFT);
 
         setHbarPolicy(ScrollBarPolicy.NEVER);
-        setVbarPolicy(ScrollBarPolicy.NEVER);
+        setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
 
-        widthProperty().addListener((obs, oldW, newW) -> buildGrid(newW.doubleValue(), getHeight()));
-        heightProperty().addListener((obs, oldH, newH) -> buildGrid(getWidth(), newH.doubleValue()));
+        widthProperty().addListener((obs, oldW, newW) -> setViewSize(newW.doubleValue(), viewHeight));
+        heightProperty().addListener((obs, oldH, newH) -> setViewSize(viewWidth, newH.doubleValue()));
 
         setContent(world);
         setFitToWidth(true);
@@ -171,16 +120,48 @@ public class TopDownGardenView extends ScrollPane {
         setStyle("-fx-background: " + BG_DEEP + "; -fx-background-color: " + BG_DEEP + "; -fx-border-color: transparent; -fx-padding: 0;");
     }
 
-    private void buildGrid(double currentWidth, double currentHeight) {
-        if (currentWidth <= 0 || currentHeight <= 0) return;
+    private void setViewSize(double width, double height) {
+        viewWidth = width;
+        viewHeight = height;
+        buildGrid();
+    }
+
+    /** Rows needed to show all beds when the garden is {@code cols} tiles wide. */
+    private int neededRows(int cols) {
+        int curCol = 1, curRow = 1, lineMaxRows = 0;
+        for (RaisedBed bed : backyard.getBeds()) {
+            int bedRows = bed.getCapacity() <= 5 ? 1 : 2;
+            int bedCols = (int) Math.ceil(bed.getCapacity() / (double) bedRows);
+            if (curCol + bedCols + 1 > cols) {
+                curCol = 1;
+                curRow += lineMaxRows + 2;
+                lineMaxRows = 0;
+            }
+            curCol += bedCols + 2;
+            lineMaxRows = Math.max(lineMaxRows, bedRows);
+        }
+        return curRow + lineMaxRows + 1;
+    }
+
+    private void buildGrid() {
+        if (viewWidth <= 0 || viewHeight <= 0) return;
+
+        double availableWidth = viewWidth;
+        int cols = (int) (availableWidth / tileSize);
+        int viewRows = (int) (viewHeight / tileSize);
+        int rows = Math.max(viewRows, neededRows(cols));
+        if (rows > viewRows) {
+            // A scroll bar will appear, so the garden gets a little narrower.
+            availableWidth = viewWidth - SCROLL_BAR_SPACE;
+            cols = (int) (availableWidth / tileSize);
+            rows = Math.max(viewRows, neededRows(cols));
+        }
+        gridCols = cols;
+        gridRows = rows;
+        gridOffsetX = (availableWidth - gridCols * tileSize) / 2.0;
+        gridOffsetY = rows == viewRows ? (viewHeight - gridRows * tileSize) / 2.0 : 0;
 
         grassGrid.getChildren().clear();
-
-        gridCols = (int) (currentWidth / tileSize);
-        gridRows = (int) (currentHeight / tileSize);
-        gridOffsetX = (currentWidth  - gridCols * tileSize) / 2.0;
-        gridOffsetY = (currentHeight - gridRows * tileSize) / 2.0;
-
         Random random = new Random(1337);
         for (int r = 0; r < gridRows; r++) {
             for (int c = 0; c < gridCols; c++) {
@@ -203,9 +184,8 @@ public class TopDownGardenView extends ScrollPane {
 
         int curCol = 1, curRow = 1, lineMaxRows = 0;
 
-        for (int n = 0; n < bedCapacities.size(); n++) {
-            int cap = bedCapacities.get(n);
-            RaisedBedNode bed = new RaisedBedNode(cap, tileSize);
+        for (RaisedBed modelBed : backyard.getBeds()) {
+            RaisedBedNode bed = new RaisedBedNode(modelBed.getCapacity(), tileSize);
             int cols = bed.getCols(), rows = bed.getRows();
 
             if (curCol + cols + 1 > gridCols) {
@@ -213,60 +193,73 @@ public class TopDownGardenView extends ScrollPane {
                 curRow += lineMaxRows + 2;
                 lineMaxRows = 0;
             }
-            if (curRow + rows + 1 > gridRows) break;
 
             bed.setLayoutX(gridOffsetX + curCol * tileSize - bed.getSoilOffsetX());
             bed.setLayoutY(gridOffsetY + curRow * tileSize - bed.getSoilOffsetY());
 
-            final int bedIdx = n;
-            String bedName = "Bed " + (bedIdx + 1);
+            showPlants(modelBed, bed);
 
-            Map<Integer, Integer> slots = plantTypes.get(bedIdx);
-            int currentPlantCount = 0;
-            if (slots != null) {
-                for (Map.Entry<Integer, Integer> entry : slots.entrySet()) {
-                    int type = entry.getValue();
-                    if (type > 0) {
-                        currentPlantCount++;
-                        Image plantImg = getPlantImageByType(type);
-                        if (plantImg != null && type <= PLANT_ASSETS.length) {
-                            String name = PLANT_ASSETS[type - 1];
-                            bed.setPlant(entry.getKey(), plantImg, name, 75, "Fruiting / Harvestable", 0.65, 0.95);
-                        }
-                    }
-                }
-            }
-
-            if (bedIdx == 0 && slots != null) {
-                if (slots.getOrDefault(0, 0) > 0) bed.addPest(0, PestType.CATERPILLAR);
-                if (slots.getOrDefault(1, 0) > 0) bed.addPest(1, PestType.APHID);
-                if (slots.getOrDefault(2, 0) > 0) bed.addPest(2, PestType.ROOT_FLY);
-            }
-
-            final int occupiedCount = currentPlantCount;
-
-            // Slota basılınca BOŞSA popup açar
             bed.setOnSlotClicked(slot -> {
-                int currentType = plantTypes.computeIfAbsent(bedIdx, k -> new HashMap<>()).getOrDefault(slot, 0);
-                
-                if (currentType == 0) {
-                    if (slotClickCallback != null) {
-                        slotClickCallback.onEmptySlotClicked(bedName, occupiedCount, cap, bedIdx, slot);
-                    }
-                } else if (plantSlotClickCallback != null) {
-                    plantSlotClickCallback.onPlantSlotClicked(bedName, bedIdx, slot);
+                if (modelBed.getPlantAt(slot) == null) {
+                    if (emptySlotCallback != null) emptySlotCallback.onSlotClicked(modelBed, slot);
+                } else if (plantSlotCallback != null) {
+                    plantSlotCallback.onSlotClicked(modelBed, slot);
                 }
             });
 
             bedLayer.getChildren().add(bed);
+            bedLayer.getChildren().add(createBedControls(modelBed, bed));
 
             curCol += cols + 2;
             lineMaxRows = Math.max(lineMaxRows, rows);
         }
     }
 
-    private Image getPlantImageByType(int type) {
-        return plantImages.get(type);
+    /** Draws the plants of the model bed and the pests that sit on them. */
+    private void showPlants(RaisedBed modelBed, RaisedBedNode bedNode) {
+        for (int slot = 0; slot < modelBed.getCapacity(); slot++) {
+            Plant plant = modelBed.getPlantAt(slot);
+            if (plant == null) continue;
+            bedNode.setPlant(slot, PlantImages.of(plant), plant.getName(), plant.getAge(),
+                plant.getGrowthStage().toString(), plant.getHydration(), plant.getHealth());
+            for (Pest pest : plant.getPests()) {
+                bedNode.addPest(slot, pest.getType());
+            }
+        }
+    }
+
+    /** The small bar on the back wall of a bed: its name, a capacity button and a remove button. */
+    private HBox createBedControls(RaisedBed modelBed, RaisedBedNode bedNode) {
+        Label name = new Label(modelBed.getName());
+        name.setStyle("-fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold;");
+
+        Button resize = createSmallButton("\u270E", "Change the capacity of " + modelBed.getName());
+        resize.setOnAction(e -> resizeBedCallback.accept(modelBed));
+        Button remove = createSmallButton("\u2715", "Remove " + modelBed.getName());
+        remove.setOnAction(e -> removeBedCallback.accept(modelBed));
+
+        HBox controls = new HBox(4, name, resize, remove);
+        controls.setAlignment(Pos.CENTER_LEFT);
+        controls.setPadding(new Insets(1, 4, 1, 6));
+        controls.setStyle("-fx-background-color: rgba(0,0,0,0.55); -fx-background-radius: 8px;");
+        controls.setLayoutX(bedNode.getLayoutX() + 8);
+        controls.setLayoutY(bedNode.getLayoutY() + 6);
+        return controls;
+    }
+
+    private Button createSmallButton(String symbol, String tip) {
+        Button button = new Button(symbol);
+        button.setPrefSize(18, 18);
+        button.setMinSize(18, 18);
+        button.setPadding(Insets.EMPTY);
+        String normal = "-fx-background-color: transparent; -fx-text-fill: white; -fx-font-size: 11px; -fx-cursor: hand;";
+        String hover = "-fx-background-color: " + LIME + "; -fx-text-fill: " + AppStyles.BG + "; -fx-font-size: 11px; "
+            + "-fx-background-radius: 9px; -fx-cursor: hand;";
+        button.setStyle(normal);
+        button.setOnMouseEntered(e -> button.setStyle(hover));
+        button.setOnMouseExited(e -> button.setStyle(normal));
+        button.setTooltip(new Tooltip(tip));
+        return button;
     }
 
     private StackPane createGrassTile(int row, int col, boolean hasTuft) {
