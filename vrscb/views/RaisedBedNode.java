@@ -8,6 +8,7 @@ import javafx.animation.Timeline;
 import javafx.scene.Group;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -30,7 +31,7 @@ public class RaisedBedNode extends Group {
     private static final String LIME = "#ccf231";
     private static final double A_CELL = 128, A_T = 28, A_INNER = 40, A_FACE = 56;
 
-    private static Image postBack, backMid, side, frontMid, postFront, soilDry, soilWet;
+    private static Image postBack, backMid, side, frontMid, postFront, soilDry;
     private static final Map<PestType, Image[]> pestFrames = new EnumMap<>(PestType.class);
     private static boolean loaded;
 
@@ -59,7 +60,6 @@ public class RaisedBedNode extends Group {
         frontMid  = load("bed_front_mid.png");
         postFront = load("bed_post_front.png");
         soilDry   = load("soil_dry.png");
-        soilWet   = load("soil_watered.png");
         loaded = true;
     }
 
@@ -357,7 +357,9 @@ private Tooltip createCustomPlantTooltip(String plantName, int day, String stage
     public int getRows() { return rows; }
 
     public void setWatered(boolean watered) {
-        soil.setFill(pat(watered ? soilWet : soilDry, soilX, soilY, cell, cell));
+        // There is no picture of wet soil, so the dry soil is made darker.
+        soil.setFill(pat(soilDry, soilX, soilY, cell, cell));
+        soil.setEffect(watered ? new ColorAdjust(0, 0.1, -0.3, 0) : null);
     }
 
     public void setOnSlotClicked(IntConsumer handler) { this.onSlotClicked = handler; }
