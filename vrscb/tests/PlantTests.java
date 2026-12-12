@@ -98,6 +98,9 @@ public class PlantTests {
                     "factory by name " + sp);
         }
         check(PlantFactory.create("Banana", goodSoil(), new Random(1), null) == null, "unknown name");
+        boolean threw = false;
+        try { PlantFactory.create((Species) null, goodSoil(), new Random(1), null); } catch (IllegalArgumentException e) { threw = true; }
+        check(threw, "factory rejects null species");
         check(make(Species.TOMATO, goodSoil()) instanceof Fruiting, "Tomato is Fruiting");
         check(make(Species.CABBAGE, goodSoil()) instanceof Brassica, "Cabbage is Brassica");
         check(make(Species.TOMATO, goodSoil()).getRemainingHarvests() == 4, "tomato 4 harvests");
