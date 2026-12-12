@@ -51,6 +51,8 @@ public class TopDownGardenView extends ScrollPane {
     private double viewWidth, viewHeight;
     private int gridCols, gridRows;
     private double gridOffsetX, gridOffsetY;
+    /** Label shown while the backyard has no bed. */
+    private Label emptyHint;
 
     /**
      * What is drawn for one bed. It is kept between refreshes, so the nodes (and a tooltip that
@@ -132,8 +134,14 @@ public class TopDownGardenView extends ScrollPane {
         bedLayer = new Pane();
         bedLayer.setPickOnBounds(false);
 
-        StackPane world = new StackPane(grassGrid, bedLayer);
+        emptyHint = new Label("There is no bed yet. Press \"Add Bed\" to start.");
+        emptyHint.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; "
+            + "-fx-background-color: rgba(0,0,0,0.55); -fx-background-radius: 10px; -fx-padding: 8 14 8 14;");
+        emptyHint.setMouseTransparent(true);
+
+        StackPane world = new StackPane(grassGrid, bedLayer, emptyHint);
         world.setAlignment(Pos.TOP_LEFT);
+        StackPane.setAlignment(emptyHint, Pos.CENTER);
 
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
@@ -205,6 +213,7 @@ public class TopDownGardenView extends ScrollPane {
     }
 
     private void layoutBeds() {
+        emptyHint.setVisible(backyard.getBeds().isEmpty());
         if (gridCols <= 0 || gridRows <= 0) return;
 
         // Forget the beds that are not in the model any more.
