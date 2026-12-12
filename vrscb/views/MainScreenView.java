@@ -623,21 +623,39 @@ public class MainScreenView {
         }
 
         toolCursorView.setImage(image);
-        toolCursorView.setVisible(true);
-        if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.NONE);
-        if (topDownGardenPage != null) topDownGardenPage.setCursor(Cursor.NONE);
-        if (mainLayout != null) mainLayout.setCursor(Cursor.NONE);
-        if (overlayRoot != null) overlayRoot.setCursor(Cursor.NONE);
-        if (mainLayout != null && mainLayout.getScene() != null) {
-            mainLayout.getScene().setCursor(Cursor.NONE);
-        }
+        toolCursorView.setVisible(false);
     }
 
     private void updateToolCursorPosition(MouseEvent event) {
         Point2D position = overlayRoot.sceneToLocal(event.getSceneX(), event.getSceneY());
         toolCursorView.setLayoutX(position.getX() - toolCursorView.getFitWidth() / 2.0);
         toolCursorView.setLayoutY(position.getY() - toolCursorView.getFitHeight() / 2.0);
-        if (!"Navigate".equals(activeToolName)) toolCursorView.setVisible(true);
+
+        boolean insideGarden = !"Navigate".equals(activeToolName)
+            && topDownGardenView != null
+            && topDownGardenView.isVisible()
+            && topDownGardenView.getScene() != null
+            && topDownGardenView.contains(topDownGardenView.sceneToLocal(event.getSceneX(), event.getSceneY()));
+
+        if (insideGarden) {
+            toolCursorView.setVisible(true);
+            if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.NONE);
+            if (topDownGardenPage != null) topDownGardenPage.setCursor(Cursor.NONE);
+            if (mainLayout != null) mainLayout.setCursor(Cursor.NONE);
+            if (overlayRoot != null) overlayRoot.setCursor(Cursor.NONE);
+            if (mainLayout != null && mainLayout.getScene() != null) {
+                mainLayout.getScene().setCursor(Cursor.NONE);
+            }
+        } else {
+            toolCursorView.setVisible(false);
+            if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.DEFAULT);
+            if (topDownGardenPage != null) topDownGardenPage.setCursor(Cursor.DEFAULT);
+            if (mainLayout != null) mainLayout.setCursor(Cursor.DEFAULT);
+            if (overlayRoot != null) overlayRoot.setCursor(Cursor.DEFAULT);
+            if (mainLayout != null && mainLayout.getScene() != null) {
+                mainLayout.getScene().setCursor(Cursor.DEFAULT);
+            }
+        }
     }
 
     private void clearToolCursor() {
