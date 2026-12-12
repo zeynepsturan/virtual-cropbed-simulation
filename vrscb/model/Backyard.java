@@ -148,6 +148,102 @@ public class Backyard {
         harvestHistory.add(record);
     }
 
+    /** Captures the simulation as plain data that can be persisted without view objects. */
+    public GameState snapshot() {
+        GameState state = new GameState();
+        state.backyardName = name;
+        state.day = clock.getDay();
+        state.speed = clock.getSpeed().name();
+        state.elapsedInCurrentDay = clock.getElapsedInCurrentDay();
+        state.currentDayLength = clock.getCurrentDayLength();
+        Weather weather = clock.getCurrentWeather();
+        state.weatherType = weather.getType().name();
+        state.temperature = weather.getTemperature();
+        state.sunnyPercent = controlPanel.getPercentage(WeatherType.SUNNY);
+        state.cloudyPercent = controlPanel.getPercentage(WeatherType.CLOUDY);
+        state.rainyPercent = controlPanel.getPercentage(WeatherType.RAINY);
+        state.temperatureOffset = controlPanel.getTemperatureOffset();
+        state.totalHarvestKg = getTotalYieldKg();
+
+        for (RaisedBed bed : beds) {
+            GameState.BedState bedState = new GameState.BedState();
+            bedState.id = bed.getId();
+            bedState.capacity = bed.getCapacity();
+            bedState.soilMoisture = bed.getSoil().getMoisture();
+            bedState.soilQuality = bed.getSoil().getQuality();
+            for (int slot = 0; slot < bed.getCapacity(); slot++) {
+                Plant plant = bed.getPlantAt(slot);
+                if (plant == null) continue;
+                GameState.PlantState plantState = new GameState.PlantState();
+                plantState.slot = slot;
+                plantState.species = plant.getSpecies().name();
+                plantState.age = plant.getAge();
+                plantState.health = plant.getHealth();
+                plantState.hydration = plant.getHydration();
+                plantState.growthStage = plant.getGrowthStage().name();
+                plantState.remainingHarvests = plant.getRemainingHarvests();
+                plantState.daysSinceHarvest = plant.getDaysSinceHarvest();
+                plantState.regrowing = plant.isRegrowing();
+                plantState.currentDay = state.day;
+                plantState.temperatureState = plant.getTemperatureState().name();
+                for (Pest pest : plant.getPests()) {
+                    GameState.PestState pestState = new GameState.PestState();
+                    pestState.type = pest.getType().name();
+                    pestState.severity = pest.getSeverity();
+                    plantState.pests.add(pestState);
+                }
+                bedState.plants.add(plantState);
+            }
+            state.beds.add(bedState);
+        }
+
+        for (HarvestRecord record : harvestHistory) {
+            GameState.HarvestState harvestState = new GameState.HarvestState();
+            harvestState.plantName = record.plantName();
+            harvestState.category = record.category().name();
+            harvestState.expectedYieldKg = record.expectedYieldKg();
+            harvestState.yieldKg = record.yieldKg();
+            harvestState.day = record.day();
+            state.harvestHistory.add(harvestState);
+        }
+        return state;
+    }
+
+    /** Rebuilds the model and its observer registrations from a validated snapshot. */
+    public static Backyard restore(GameState state) {
+        state.validate();
+        Backyard backyard = new Backyard(state.backyardName);
+        backyard.controlPanel.restoreWeatherSettings(state.sunnyPercent, state.cloudyPercent,
+                state.rainyPercent, state.temperatureOffset);
+        Weather weather = new Weather(WeatherType.valueOf(state.weatherType), state.temperature);
+        backyard.weatherManager.restoreCurrentWeather(weather);
+        backyard.clock.restoreState(state.day, SimulationSpeed.valueOf(state.speed),
+                state.elapsedInCurrentDay, state.currentDayLength);
+
+        for (GameState.BedState bedState : state.beds) {
+            RaisedBed bed = backyard.addRestoredBed(bedState.id, bedState.capacity);
+            bed.getSoil().restoreState(bedState.soilMoisture, bedState.soilQuality, weather);
+            for (GameState.PlantState plantState : bedState.plants) {
+                Plant plant = bed.addPlant(Species.valueOf(plantState.species), plantState.slot);
+                plant.restoreState(plantState);
+            }
+        }
+        for (GameState.HarvestState record : state.harvestHistory) {
+            backyard.addHarvestRecord(new HarvestRecord(record.plantName, Category.valueOf(record.category),
+                    record.expectedYieldKg, record.yieldKg, record.day));
+        }
+        return backyard;
+    }
+
+    private RaisedBed addRestoredBed(int id, int capacity) {
+        if (beds.size() >= Config.MAX_BEDS || id < 1 || id > Config.MAX_BEDS || getBed(id) != null) {
+            throw new IllegalArgumentException("Invalid saved bed ID: " + id);
+        }
+        RaisedBed bed = new RaisedBed(id, capacity, this);
+        beds.add(indexForId(id), bed);
+        return bed;
+    }
+
     /** FR-52: all harvest records, oldest first. */
     public List<HarvestRecord> getHarvestHistory() {
         return Collections.unmodifiableList(harvestHistory);
@@ -177,6 +273,16 @@ public class Backyard {
             bed.reset();
         }
         harvestHistory.clear();
+    }
+
+    /** Starts a fresh backyard while keeping this model instance and its UI observers. */
+    public void createNewBackyard() {
+        for (RaisedBed bed : new ArrayList<>(beds)) {
+            removeBed(bed);
+        }
+        reset();
+        controlPanel.resetWeatherSettings();
+        weatherManager.generateWeather();
     }
 
     // ------------------------------------------------------------------

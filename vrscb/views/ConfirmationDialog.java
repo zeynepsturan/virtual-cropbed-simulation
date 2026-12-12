@@ -25,6 +25,7 @@ public class ConfirmationDialog extends VBox {
     private final Label titleLabel;
     private final Label messageLabel;
     private final Label warningBoxLabel;
+    private final Button saveAndExitBtn;
     private final Button actionBtn;
     private final Button cancelBtn;
 
@@ -80,8 +81,15 @@ public class ConfirmationDialog extends VBox {
             + "-fx-border-color: " + BORDER + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-cursor: hand;");
         cancelBtn.setOnAction(e -> onCancel.run());
 
+        saveAndExitBtn = new Button("Save & Exit");
+        saveAndExitBtn.setPrefSize(112, 30);
+        saveAndExitBtn.setStyle("-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + "; "
+            + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
+        saveAndExitBtn.setVisible(false);
+        saveAndExitBtn.setManaged(false);
+
         actionBtn = new Button();
-        actionBtn.setMinWidth(84);
+        actionBtn.setPrefWidth(136);
         actionBtn.setPrefHeight(30);
         actionBtn.setOnAction(e -> {
             if (onConfirmAction != null) {
@@ -89,13 +97,14 @@ public class ConfirmationDialog extends VBox {
             }
         });
 
-        actions.getChildren().addAll(cancelBtn, actionBtn);
+        actions.getChildren().addAll(cancelBtn, saveAndExitBtn, actionBtn);
 
         getChildren().addAll(header, contentBox, actions);
     }
 
     // Reset simulation confirmation (FR-41)
     public void showResetConfirmation(Runnable onResetConfirm) {
+        hideSaveAndExit();
         this.onConfirmAction = onResetConfirm;
         titleLabel.setText("Reset simulation?");
         messageLabel.setText("The clock returns to day 0 and pauses. All plants, pests and the harvest history are removed. Beds and capacities are kept.");
@@ -115,6 +124,7 @@ public class ConfirmationDialog extends VBox {
 
     // Remove bed confirmation (FR-6)
     public void showRemoveBedConfirmation(String bedName, Runnable onRemoveConfirm) {
+        hideSaveAndExit();
         this.onConfirmAction = onRemoveConfirm;
         titleLabel.setText("Remove " + bedName + "?");
         messageLabel.setText("The bed, its soil and its plants will be removed. Harvest records are kept in the history.");
@@ -134,6 +144,7 @@ public class ConfirmationDialog extends VBox {
 
     // Remove plant confirmation (FR-10); also used for a DEAD plant
     public void showRemovePlantConfirmation(String plantName, String bedName, boolean dead, Runnable onRemoveConfirm) {
+        hideSaveAndExit();
         this.onConfirmAction = onRemoveConfirm;
         titleLabel.setText("Remove " + plantName + " from " + bedName + "?");
         messageLabel.setText((dead ? "This plant is dead. " : "")
@@ -154,6 +165,7 @@ public class ConfirmationDialog extends VBox {
     }
 
     public void showCreateNewBackyardConfirmation(Runnable onConfirm) {
+        hideSaveAndExit();
         this.onConfirmAction = onConfirm;
         titleLabel.setText("Create a new backyard?");
         messageLabel.setText("Creating a new backyard will delete your current backyard and all of its plants and garden data. Are you sure you want to continue?");
@@ -171,10 +183,10 @@ public class ConfirmationDialog extends VBox {
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
     }
 
-    public void showExitConfirmation(Runnable onExit) {
+    public void showExitConfirmation(Runnable onSaveAndExit, Runnable onExit) {
         this.onConfirmAction = onExit;
         titleLabel.setText("Exit simulator?");
-        messageLabel.setText("Are you sure you want to close the simulator?");
+        messageLabel.setText("Are you sure you want to leave?");
 
         messageLabel.setVisible(true);
         messageLabel.setManaged(true);
@@ -183,15 +195,24 @@ public class ConfirmationDialog extends VBox {
 
         cancelBtn.setVisible(true);
         cancelBtn.setManaged(true);
+        saveAndExitBtn.setText("Save & Exit");
+        saveAndExitBtn.setOnAction(e -> onSaveAndExit.run());
+        saveAndExitBtn.setVisible(true);
+        saveAndExitBtn.setManaged(true);
 
-        actionBtn.setText("Exit");
+        actionBtn.setText("Exit Without Saving");
         actionBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: " + DANGER_TEXT + "; "
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; "
             + "-fx-font-weight: bold; -fx-cursor: hand;");
     }
 
+    public void showSaveError(String message) {
+        messageLabel.setText("Could not save the garden. " + message + " You can retry, or exit without saving.");
+    }
+
     // Cannot harvest message (only an OK button)
     public void showCannotHarvestWarning(String plantName, String bedName, int daysLeft, Runnable onOk) {
+        hideSaveAndExit();
         this.onConfirmAction = onOk;
         titleLabel.setText("Cannot harvest");
         warningBoxLabel.setText(plantName + " in " + bedName + " is not ready for harvest. It will be mature in " + daysLeft + " days.");
@@ -208,5 +229,10 @@ public class ConfirmationDialog extends VBox {
         actionBtn.setText("OK");
         actionBtn.setStyle("-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + "; "
             + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
+    }
+
+    private void hideSaveAndExit() {
+        saveAndExitBtn.setVisible(false);
+        saveAndExitBtn.setManaged(false);
     }
 }

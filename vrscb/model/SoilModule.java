@@ -83,6 +83,16 @@ public class SoilModule implements SoilReader, TimeObserver, WeatherObserver {
         todaysWeather = null;
     }
 
+    void restoreState(double moisture, double quality, Weather todaysWeather) {
+        if (!Double.isFinite(moisture) || moisture < 0 || moisture > 1
+                || !Double.isFinite(quality) || quality < 0 || quality > 1) {
+            throw new IllegalArgumentException("Invalid saved soil state.");
+        }
+        this.moisture = moisture;
+        this.quality = quality;
+        this.todaysWeather = todaysWeather;
+    }
+
     // ------------------------------------------------------------------
     // Getters (SoilReader for the plants; the GUI only reads)
     // ------------------------------------------------------------------

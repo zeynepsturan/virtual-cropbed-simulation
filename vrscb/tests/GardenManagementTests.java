@@ -1,5 +1,6 @@
 package vrscb.tests;
 
+import com.google.gson.Gson;
 import vrscb.model.*;
 
 import java.util.ArrayList;
@@ -300,6 +301,52 @@ public class GardenManagementTests {
         check(near(yard.getControlPanel().getPercentage(WeatherType.CLOUDY), 100), "reset keeps the weather settings");
     }
 
+    static void testSnapshotRestore() {
+        Backyard yard = backyard();
+        yard.getControlPanel().setWeather(20, 30, 50, 2);
+        RaisedBed removed = yard.addBed(2);
+        RaisedBed bed = yard.addBed(4);
+        yard.removeBed(removed);
+        bed.getSoil().water();
+        bed.getSoil().fertilize();
+        Plant cucumber = bed.addPlant(Species.CUCUMBER, 2);
+        cucumber.addPest(PestType.APHID.create());
+        yard.addHarvestRecord(new HarvestRecord("Carrot", Category.ROOT, 0.05, 0.04, 1));
+        yard.getClock().setSpeed(SimulationSpeed.X2);
+        yard.getClock().advanceOneDay();
+        yard.getClock().resume();
+        yard.getClock().update(0.5);
+        yard.getClock().pause();
+
+        Gson gson = new Gson();
+        GameState serializedState = gson.fromJson(gson.toJson(yard.snapshot()), GameState.class);
+        serializedState.validate();
+        Backyard restored = Backyard.restore(serializedState);
+        RaisedBed restoredBed = restored.getBed(2);
+        Plant restoredCucumber = restoredBed.getPlantAt(2);
+
+        check(restored.getBed(1) == null && restoredBed.getCapacity() == 4,
+            "snapshot restore preserves bed IDs, gaps and capacities");
+        check(near(restoredBed.getSoil().getMoisture(), bed.getSoil().getMoisture())
+                && near(restoredBed.getSoil().getQuality(), bed.getSoil().getQuality()),
+            "snapshot restore preserves soil values");
+        check(restoredCucumber.getSpecies() == Species.CUCUMBER
+                && restoredCucumber.getAge() == cucumber.getAge()
+                && near(restoredCucumber.getHealth(), cucumber.getHealth())
+                && restoredCucumber.getPests().size() == 1
+                && near(restoredCucumber.getPests().get(0).getSeverity(), cucumber.getPests().get(0).getSeverity()),
+            "snapshot restore preserves plant stage and pest state");
+        check(restored.getClock().getDay() == yard.getClock().getDay()
+                && !restored.getClock().isRunning()
+                && near(restored.getClock().getElapsedInCurrentDay(), 0.5)
+                && restored.getClock().getCurrentWeather().equals(yard.getClock().getCurrentWeather()),
+            "snapshot restore preserves clock progress and current weather while paused");
+        check(near(restored.getTotalYieldKg(), yard.getTotalYieldKg())
+                && restored.getHarvestHistory().size() == 1
+                && near(restored.getControlPanel().getTemperatureOffset(), 2),
+            "snapshot restore preserves harvest history, total yield and weather settings");
+    }
+
     // ------------------------------------------------------------------
     // Control panel and tools (FR-18 to FR-21, FR-26, FR-27, FR-42 to FR-44)
     // ------------------------------------------------------------------
@@ -426,6 +473,7 @@ public class GardenManagementTests {
         testPauseAndOneDayStep();
         testDailyUpdateOrder();
         testResetRestoresTheGarden();
+        testSnapshotRestore();
 
         testFiveToolsAndSelection();
         testNoToolSelected();

@@ -27,6 +27,13 @@ public abstract class Pest {
         return severity;
     }
 
+    void restoreSeverity(double severity) {
+        if (!Double.isFinite(severity) || severity < 0 || severity > 1) {
+            throw new IllegalArgumentException("Invalid saved pest severity.");
+        }
+        this.severity = severity;
+    }
+
     /** Daily growth of the severity (FR-25). */
     public void grow() {
         severity = Math.min(1.0, severity + Config.PEST_DAILY_GROWTH);

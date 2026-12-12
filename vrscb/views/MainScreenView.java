@@ -23,6 +23,7 @@ import vrscb.model.Config;
 import vrscb.model.ControlPanel;
 import vrscb.model.GardenException;
 import vrscb.model.GardenTool;
+import vrscb.model.SaveManager;
 import vrscb.model.Plant;
 import vrscb.model.RaisedBed;
 import vrscb.model.Species;
@@ -32,6 +33,7 @@ import vrscb.model.Weather;
 import vrscb.model.WeatherType;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -84,7 +86,10 @@ public class MainScreenView {
     // ---------- MODEL ----------
     private final Backyard backyard;
     private final SimulationClock clock;
+    private final boolean hasSavedGarden;
+    private final String startupLoadWarning;
     private AnimationTimer simulationLoop;
+    private String lastSaveError;
 
     // Both garden pages (Top-Down and Card View) build their own control bar,
     // so every live badge is kept in a list and refreshed together.
@@ -103,13 +108,23 @@ public class MainScreenView {
     ));
 
     public MainScreenView(Backyard backyard) {
+        this(backyard, false, null);
+    }
+
+    public MainScreenView(Backyard backyard, boolean hasSavedGarden, String startupLoadWarning) {
         this.backyard = Objects.requireNonNull(backyard, "backyard");
         this.clock = backyard.getClock();
+        this.hasSavedGarden = hasSavedGarden;
+        this.startupLoadWarning = startupLoadWarning;
         // The listener is called inside the clock update, so it only stores the plant.
         // The message is shown after the update (a dialog that blocks is not allowed there).
         backyard.setPlantListener(diedPlants::add);
         createUI();
         refreshSimulationInfo();
+        if (startupLoadWarning != null) {
+            updateError(startupLoadWarning);
+            welcomeScreen.showNotice(startupLoadWarning);
+        }
         startSimulationLoop();
     }
 
@@ -144,6 +159,7 @@ public class MainScreenView {
                     refreshSimulationInfo();
                     refreshGarden();
                     announceDeaths();
+                    saveSnapshot();
                 }
             }
         };
@@ -188,6 +204,7 @@ public class MainScreenView {
             refreshGarden();
             updateStatus("Advanced to day " + clock.getDay() + ".");
             announceDeaths();
+            saveSnapshot();
         } catch (GardenException ex) {
             updateError(ex.getMessage());
         }
@@ -254,9 +271,7 @@ public class MainScreenView {
         mainLayout.setTop(createHeader());
         mainLayout.setCenter(topDownGardenPage);
 
-        // Save/Load (FR-54) is not implemented yet, so there is never a saved garden.
-        boolean hasSavedGarden = false;
-        int savedDay = 0;
+        int savedDay = clock.getDay();
 
         welcomeScreen = new WelcomeScreenView(
             hasSavedGarden,
@@ -268,12 +283,7 @@ public class MainScreenView {
                     startSimulation();
                     return;
                 }
-                confirmationDialog.showCreateNewBackyardConfirmation(() -> {
-                    confirmationDialog.setVisible(false);
-                    startSimulation();
-                });
-                confirmationDialog.setVisible(true);
-                confirmationDialog.toFront();
+                showNewBackyardConfirmation();
             }
         );
 
@@ -520,6 +530,7 @@ public class MainScreenView {
             refreshSimulationInfo();
             refreshGarden();
             updateStatus("Simulation reset to day 0. Press Resume to start again.");
+            saveSnapshot();
         });
         confirmationDialog.setVisible(true);
     }
@@ -542,8 +553,35 @@ public class MainScreenView {
     }
 
     public void showExitConfirmation(Runnable onExit) {
-        confirmationDialog.showExitConfirmation(onExit);
+        confirmationDialog.showExitConfirmation(onExit, onExit);
         confirmationDialog.setVisible(true);
+    }
+
+    public void showExitConfirmation(Runnable onSaveAndExit, Runnable onExitWithoutSaving) {
+        confirmationDialog.showExitConfirmation(onSaveAndExit, onExitWithoutSaving);
+        confirmationDialog.setVisible(true);
+    }
+
+    public boolean pauseAndSaveForExit() {
+        clock.pause();
+        refreshSimulationInfo();
+        boolean saved = saveSnapshot();
+        if (!saved) confirmationDialog.showSaveError(lastSaveError);
+        return saved;
+    }
+
+    private boolean saveSnapshot() {
+        try {
+            SaveManager.save(backyard.snapshot());
+            lastSaveError = null;
+            return true;
+        } catch (IOException ex) {
+            lastSaveError = ex.getMessage() == null ? "An I/O error occurred." : ex.getMessage();
+            String message = "Could not save the garden: " + lastSaveError;
+            updateError(message);
+            showActionFeedback(message, true);
+            return false;
+        }
     }
 
     private void dismissVisibleModal() {
@@ -594,13 +632,12 @@ public class MainScreenView {
     private void showNewBackyardConfirmation() {
         confirmationDialog.showCreateNewBackyardConfirmation(() -> {
             confirmationDialog.setVisible(false);
-            for (RaisedBed bed : new ArrayList<>(backyard.getBeds())) {
-                backyard.removeBed(bed);
-            }
-            backyard.reset();
+            backyard.createNewBackyard();
             refreshSimulationInfo();
             refreshGarden();
+            welcomeScreen.setVisible(false);
             updateStatus("New backyard created. Add a bed to start.");
+            saveSnapshot();
         });
         confirmationDialog.setVisible(true);
     }

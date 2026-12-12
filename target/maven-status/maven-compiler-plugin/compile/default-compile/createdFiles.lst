@@ -7,6 +7,7 @@ vrscb\views\MainScreenView.class
 vrscb\views\TopDownGardenView$BedView.class
 vrscb\model\ControlPanel.class
 vrscb\views\ConfirmationDialog.class
+vrscb\model\GameState$PestState.class
 vrscb\model\Herb.class
 vrscb\model\GrowthStage.class
 vrscb\model\Pest.class
@@ -14,7 +15,9 @@ vrscb\model\Weather.class
 vrscb\tests\GardenIntegrationTests$NoPestRandom.class
 vrscb\model\Radish.class
 vrscb\views\WeatherSettingsDialog.class
+vrscb\model\SaveManager.class
 vrscb\views\WeatherSettingsDialog$WeatherApplyHandler.class
+vrscb\model\GameState.class
 vrscb\views\PlantTooltip.class
 vrscb\model\WeatherSettings.class
 vrscb\views\PlantWikiView$PlantData.class
@@ -51,6 +54,7 @@ vrscb\views\AppStyles.class
 vrscb\model\PlantListener.class
 vrscb\model\Config$SpeciesData.class
 vrscb\model\Plant.class
+vrscb\model\GameState$PlantState.class
 vrscb\model\Cauliflower.class
 vrscb\model\SimulationState.class
 vrscb\model\WeatherObserver.class
@@ -73,6 +77,7 @@ vrscb\model\SoilReader.class
 vrscb\tests\PlantTests.class
 vrscb\model\PlantException.class
 vrscb\model\Pea.class
+vrscb\model\GameState$BedState.class
 vrscb\model\PestType.class
 vrscb\model\SimulationClock.class
 vrscb\model\Mint.class
@@ -98,6 +103,7 @@ vrscb\views\WelcomeScreenView.class
 vrscb\model\Pepper.class
 vrscb\model\Lettuce.class
 vrscb\model\Bean.class
+vrscb\model\GameState$HarvestState.class
 vrscb\views\MainScreenView$1.class
 vrscb\model\GardenException.class
 vrscb\model\SimulationSpeed.class

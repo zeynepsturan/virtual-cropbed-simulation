@@ -4,6 +4,11 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import vrscb.model.Backyard;
+import vrscb.model.GameState;
+import vrscb.model.GardenException;
+import vrscb.model.SaveManager;
+
+import java.io.IOException;
 
 public class MainApp extends Application {
 
@@ -12,10 +17,30 @@ public class MainApp extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        // The model: one backyard with its clock, weather manager and control panel.
-        Backyard backyard = new Backyard("My Backyard");
+        GameState savedState = null;
+        String loadWarning = null;
+        try {
+            savedState = SaveManager.load();
+        } catch (IOException ex) {
+            loadWarning = "Saved backyard could not be loaded; a new backyard will start. " + ex.getMessage();
+            System.err.println(loadWarning);
+        }
 
-        mainView = new MainScreenView(backyard);
+        Backyard backyard;
+        if (savedState == null) {
+            backyard = new Backyard("My Backyard");
+        } else {
+            try {
+                backyard = Backyard.restore(savedState);
+            } catch (IllegalArgumentException | GardenException ex) {
+                loadWarning = "Saved backyard could not be restored; a new backyard will start. " + ex.getMessage();
+                System.err.println(loadWarning);
+                backyard = new Backyard("My Backyard");
+                savedState = null;
+            }
+        }
+
+        mainView = new MainScreenView(backyard, savedState != null, loadWarning);
 
         Scene scene = new Scene(mainView.getRoot(), 1000, 650);
 
@@ -24,10 +49,17 @@ public class MainApp extends Application {
         primaryStage.setOnCloseRequest(event -> {
             if (allowClose) return;
             event.consume();
-            mainView.showExitConfirmation(() -> {
-                allowClose = true;
-                primaryStage.close();
-            });
+            mainView.showExitConfirmation(
+                () -> {
+                    if (mainView.pauseAndSaveForExit()) {
+                        allowClose = true;
+                        primaryStage.close();
+                    }
+                },
+                () -> {
+                    allowClose = true;
+                    primaryStage.close();
+                });
         });
         primaryStage.show();
     }

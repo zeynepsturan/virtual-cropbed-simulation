@@ -321,6 +321,31 @@ public abstract class Plant implements TimeObserver, WeatherObserver, PlantCateg
         return Collections.unmodifiableList(pests);
     }
 
+    void restoreState(GameState.PlantState state) {
+        if (state.age < 0 || state.daysSinceHarvest < 0 || state.remainingHarvests < 0
+                || !Double.isFinite(state.health) || state.health < 0 || state.health > 1
+                || !Double.isFinite(state.hydration) || state.hydration < 0 || state.hydration > 1) {
+            throw new IllegalArgumentException("Invalid saved plant state.");
+        }
+        age = state.age;
+        health = state.health;
+        hydration = state.hydration;
+        growthStage = GrowthStage.valueOf(state.growthStage);
+        remainingHarvests = state.remainingHarvests;
+        daysSinceHarvest = state.daysSinceHarvest;
+        regrowing = state.regrowing;
+        currentDay = state.currentDay;
+        temperatureState = TemperatureState.valueOf(state.temperatureState);
+        pests.clear();
+        for (GameState.PestState pestState : state.pests) {
+            Pest pest = PestType.valueOf(pestState.type).create();
+            pest.restoreSeverity(pestState.severity);
+            if (!addPest(pest)) {
+                throw new IllegalArgumentException("Invalid saved pest for " + getName() + ".");
+            }
+        }
+    }
+
     public boolean isDead() {
         return growthStage == GrowthStage.DEAD;
     }

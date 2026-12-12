@@ -88,6 +88,12 @@ public class WeatherManager {
         return currentWeather;
     }
 
+    void restoreCurrentWeather(Weather weather) {
+        if (weather == null) throw new IllegalArgumentException("weather must not be null");
+        currentWeather = weather;
+        notifyObservers();
+    }
+
     private Weather createWeather() {
         WeatherType type = chooseType();
         double temperature = type.randomBaseTemperature(random) + settings.getTemperatureOffset();

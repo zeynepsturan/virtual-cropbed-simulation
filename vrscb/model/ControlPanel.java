@@ -168,6 +168,15 @@ public class ControlPanel implements WeatherSettings {
         return temperatureOffset;
     }
 
+    void restoreWeatherSettings(double sunny, double cloudy, double rainy, double offset) {
+        setWeather(sunny, cloudy, rainy, offset);
+    }
+
+    void resetWeatherSettings() {
+        setWeather(DEFAULT_SUNNY_PERCENT, DEFAULT_CLOUDY_PERCENT, DEFAULT_RAINY_PERCENT,
+                DEFAULT_TEMPERATURE_OFFSET);
+    }
+
     // ------------------------------------------------------------------
     // Gardening tools (UC-06 to UC-10)
     // ------------------------------------------------------------------

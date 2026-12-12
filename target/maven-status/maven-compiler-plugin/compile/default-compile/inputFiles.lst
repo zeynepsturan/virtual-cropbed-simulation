@@ -16,6 +16,7 @@ C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\ControlPanel.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\Cucumber.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\FertilizerTool.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\Fruiting.java
+C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\GameState.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\GardenException.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\GardenTool.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\GrowthStage.java
@@ -43,6 +44,7 @@ C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\Radish.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\RaisedBed.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\Root.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\RootFly.java
+C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\SaveManager.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\SimulationClock.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\SimulationSpeed.java
 C:\Users\huawei\Desktop\virtual-cropbed-simulation\vrscb\model\SimulationState.java

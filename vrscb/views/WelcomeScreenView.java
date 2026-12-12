@@ -25,6 +25,7 @@ public class WelcomeScreenView extends VBox {
 
     private final Button continueBtn;
     private final Button createNewBtn;
+    private final Label noticeLabel = new Label();
 
     public WelcomeScreenView(boolean hasSavedGarden, int savedDay, Runnable onContinue, Runnable onCreateNew) {
         setPrefSize(1000, 650);
@@ -91,6 +92,17 @@ public class WelcomeScreenView extends VBox {
 
         buttonBox.getChildren().addAll(continueBtn, createNewBtn);
 
-        getChildren().addAll(titleBox, buttonBox);
+        noticeLabel.setWrapText(true);
+        noticeLabel.setMaxWidth(420);
+        noticeLabel.setStyle("-fx-text-fill: " + AppStyles.ERROR_TEXT + "; -fx-font-size: 12px; -fx-font-weight: bold;");
+        noticeLabel.setVisible(false);
+        noticeLabel.setManaged(false);
+        getChildren().addAll(titleBox, noticeLabel, buttonBox);
+    }
+
+    public void showNotice(String message) {
+        noticeLabel.setText(message);
+        noticeLabel.setVisible(true);
+        noticeLabel.setManaged(true);
     }
 }
