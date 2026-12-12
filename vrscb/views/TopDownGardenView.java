@@ -3,6 +3,8 @@ package vrscb.views;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -10,6 +12,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import vrscb.model.Backyard;
 import vrscb.model.Pest;
@@ -47,6 +50,7 @@ public class TopDownGardenView extends ScrollPane {
 
     private GridPane grassGrid;
     private Pane bedLayer;
+    private final RainOverlay rainOverlay = new RainOverlay();
 
     private double viewWidth, viewHeight;
     private int gridCols, gridRows;
@@ -113,6 +117,16 @@ public class TopDownGardenView extends ScrollPane {
         buildGrid();
     }
 
+    /** Applies a subtle shade over the garden for the duration of a rainy day. */
+    public void setRainy(boolean rainy) {
+        rainOverlay.setRainy(rainy);
+    }
+
+    /** Advances the rain only while the simulation is running; paused rain stays in place. */
+    public void advanceRain(double elapsedSeconds, boolean simulationRunning) {
+        rainOverlay.advance(elapsedSeconds, simulationRunning);
+    }
+
     private void loadAssets() {
         try {
             File tileFile = AppAsset.resolve("assets/grass_tile.png");
@@ -129,7 +143,7 @@ public class TopDownGardenView extends ScrollPane {
         grassGrid = new GridPane();
         grassGrid.setHgap(0);
         grassGrid.setVgap(0);
-        grassGrid.setAlignment(Pos.CENTER);
+        grassGrid.setAlignment(Pos.TOP_LEFT);
 
         bedLayer = new Pane();
         bedLayer.setPickOnBounds(false);
@@ -139,7 +153,7 @@ public class TopDownGardenView extends ScrollPane {
             + "-fx-background-color: rgba(0,0,0,0.55); -fx-background-radius: 10px; -fx-padding: 8 14 8 14;");
         emptyHint.setMouseTransparent(true);
 
-        StackPane world = new StackPane(grassGrid, bedLayer, emptyHint);
+        StackPane world = new StackPane(grassGrid, bedLayer, rainOverlay, emptyHint);
         world.setAlignment(Pos.TOP_LEFT);
         StackPane.setAlignment(emptyHint, Pos.CENTER);
 
@@ -153,6 +167,89 @@ public class TopDownGardenView extends ScrollPane {
         setFitToWidth(true);
         setFitToHeight(true);
         setStyle("-fx-background: " + BG_DEEP + "; -fx-background-color: " + BG_DEEP + "; -fx-border-color: transparent; -fx-padding: 0;");
+    }
+
+    private static final class RainOverlay extends Region {
+        private static final double DROP_SPEED_MIN = 210;
+        private static final double DROP_SPEED_RANGE = 90;
+        private final Canvas canvas = new Canvas();
+        private final Random random = new Random();
+        private double[] dropX = new double[0];
+        private double[] dropY = new double[0];
+        private double[] dropSpeed = new double[0];
+        private boolean rainy;
+
+        RainOverlay() {
+            getChildren().add(canvas);
+            setMouseTransparent(true);
+            setVisible(false);
+        }
+
+        void setRainy(boolean rainy) {
+            this.rainy = rainy;
+            setVisible(rainy);
+            if (rainy && dropX.length == 0) initializeDrops();
+            redraw();
+        }
+
+        void advance(double elapsedSeconds, boolean simulationRunning) {
+            if (!rainy || !simulationRunning || elapsedSeconds <= 0) return;
+            double width = canvas.getWidth();
+            double height = canvas.getHeight();
+            for (int i = 0; i < dropX.length; i++) {
+                dropY[i] += dropSpeed[i] * elapsedSeconds;
+                dropX[i] -= dropSpeed[i] * elapsedSeconds * 0.38;
+                if (dropY[i] > height) {
+                    dropX[i] = random.nextDouble() * width;
+                    dropY[i] = -20;
+                } else if (dropX[i] < -20) {
+                    dropX[i] = width + 10;
+                }
+            }
+            redraw();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double width = getWidth();
+            double height = getHeight();
+            boolean resized = canvas.getWidth() != width || canvas.getHeight() != height;
+            if (canvas.getWidth() != width) canvas.setWidth(width);
+            if (canvas.getHeight() != height) canvas.setHeight(height);
+            canvas.relocate(0, 0);
+            if (resized) initializeDrops();
+            redraw();
+        }
+
+        private void initializeDrops() {
+            double width = canvas.getWidth();
+            double height = canvas.getHeight();
+            int count = Math.max(24, Math.min(160, (int) (width * height / 6500)));
+            dropX = new double[count];
+            dropY = new double[count];
+            dropSpeed = new double[count];
+            for (int i = 0; i < count; i++) {
+                dropX[i] = random.nextDouble() * width;
+                dropY[i] = random.nextDouble() * height;
+                dropSpeed[i] = DROP_SPEED_MIN + random.nextDouble() * DROP_SPEED_RANGE;
+            }
+        }
+
+        private void redraw() {
+            double width = canvas.getWidth();
+            double height = canvas.getHeight();
+            if (width <= 0 || height <= 0) return;
+
+            GraphicsContext graphics = canvas.getGraphicsContext2D();
+            graphics.clearRect(0, 0, width, height);
+            graphics.setFill(Color.rgb(20, 32, 76, 0.22));
+            graphics.fillRect(0, 0, width, height);
+            graphics.setStroke(Color.rgb(250, 252, 255, 0.90));
+            graphics.setLineWidth(1.3);
+            for (int i = 0; i < dropX.length; i++) {
+                graphics.strokeLine(dropX[i], dropY[i], dropX[i] - 6, dropY[i] + 16);
+            }
+        }
     }
 
     private void setViewSize(double width, double height) {
@@ -182,13 +279,13 @@ public class TopDownGardenView extends ScrollPane {
         if (viewWidth <= 0 || viewHeight <= 0) return;
 
         double availableWidth = viewWidth;
-        int cols = (int) (availableWidth / tileSize);
-        int viewRows = (int) (viewHeight / tileSize);
+        int cols = Math.max(1, (int) Math.ceil(availableWidth / tileSize));
+        int viewRows = Math.max(1, (int) Math.ceil(viewHeight / tileSize));
         int rows = Math.max(viewRows, neededRows(cols));
         if (rows > viewRows) {
             // A scroll bar will appear, so the garden gets a little narrower.
             availableWidth = viewWidth - SCROLL_BAR_SPACE;
-            cols = (int) (availableWidth / tileSize);
+            cols = Math.max(1, (int) Math.ceil(availableWidth / tileSize));
             rows = Math.max(viewRows, neededRows(cols));
         }
         // The grass is built again only when the size of the garden changes.

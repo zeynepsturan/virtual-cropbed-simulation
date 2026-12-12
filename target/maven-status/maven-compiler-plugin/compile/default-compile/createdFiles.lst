@@ -43,6 +43,7 @@ vrscb\model\SoilModule.class
 vrscb\model\Backyard.class
 vrscb\views\MainApp.class
 vrscb\model\Config$CategoryData.class
+vrscb\views\TopDownGardenView$RainOverlay.class
 vrscb\views\HarvestHistoryView$3.class
 vrscb\model\Cucumber.class
 vrscb\model\Leafy.class

@@ -132,6 +132,9 @@ public class MainScreenView {
                 }
                 double elapsedSeconds = (now - lastFrame) / 1_000_000_000.0;
                 lastFrame = now;
+                if (topDownGardenView != null) {
+                    topDownGardenView.advanceRain(elapsedSeconds, clock.isRunning());
+                }
                 if (clock.update(elapsedSeconds)) {
                     refreshSimulationInfo();
                     refreshGarden();
@@ -205,6 +208,9 @@ public class MainScreenView {
         String weatherText = describeWeather(clock.getCurrentWeather());
         for (Label badge : weatherBadges) {
             badge.setText(weatherText);
+        }
+        if (topDownGardenView != null) {
+            topDownGardenView.setRainy(clock.getCurrentWeather().getType() == WeatherType.RAINY);
         }
 
         String pauseText = running ? "⏸  Pause" : "▶  Resume";
