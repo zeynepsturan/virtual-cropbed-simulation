@@ -3,11 +3,5 @@
     "java.project.sourcePaths": [
         "."
     ],
-    "java.project.outputPath": "out",
-    "java.project.referencedLibraries": [
-        "vrscb/lib/**/*.jar",
-        "C:\\Users\\huawei\\javafx-sdk-17.0.15\\lib\\*.jar",
-        "c:\\javafx-sdk-21.0.9\\lib\\*.jar",
-        "c:\\javafx-sdk-27.0.1\\lib\\*.jar"
-    ]
+    "java.project.outputPath": "out"
 }
