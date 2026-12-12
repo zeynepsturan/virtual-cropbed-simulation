@@ -15,7 +15,9 @@ import vrscb.model.Plant;
 import vrscb.model.RaisedBed;
 
 import java.io.File;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The tooltip of a plant: its values from the model (FR-51). 0-1 values are shown as percentages and
@@ -29,15 +31,30 @@ final class PlantTooltip {
     /** The RAD gives no limit for health, so a plant with less than 30 % health is marked. */
     private static final double HEALTH_WARNING = 0.30;
 
+    /** The small pictures are loaded once, because the tooltip is rewritten at every refresh. */
+    private static final Map<String, Image> ICONS = new HashMap<>();
+
     private PlantTooltip() {
     }
 
     static Tooltip create(Plant plant, RaisedBed bed) {
+        Tooltip tooltip = new Tooltip();
+        tooltip.setText(null);
+        tooltip.setShowDelay(Duration.millis(120));
+        tooltip.setHideDelay(Duration.millis(100));
+        tooltip.setStyle("-fx-background-color: #262324; -fx-border-color: #3a3638; "
+            + "-fx-border-radius: 8px; -fx-background-radius: 8px;");
+        update(tooltip, plant, bed);
+        return tooltip;
+    }
+
+    /** Writes the current values of the plant into an existing tooltip, also while it is shown. */
+    static void update(Tooltip tooltip, Plant plant, RaisedBed bed) {
         Label title = new Label(" " + plant.getName());
         title.setStyle("-fx-text-fill: " + AppStyles.LIME + "; -fx-font-size: 12px; -fx-font-weight: bold;");
-        File iconFile = AppAsset.resolve("assets/" + plant.getName().toLowerCase(Locale.ROOT) + "_icon.png");
-        if (iconFile.exists()) {
-            ImageView icon = new ImageView(new Image(iconFile.toURI().toString()));
+        Image iconImage = icon(plant.getName());
+        if (iconImage != null) {
+            ImageView icon = new ImageView(iconImage);
             icon.setFitWidth(16);
             icon.setFitHeight(16);
             icon.setPreserveRatio(true);
@@ -79,14 +96,15 @@ final class PlantTooltip {
         VBox layout = new VBox(4, title, rows);
         layout.setPadding(new Insets(6, 10, 6, 10));
 
-        Tooltip tooltip = new Tooltip();
         tooltip.setGraphic(layout);
-        tooltip.setText(null);
-        tooltip.setShowDelay(Duration.millis(120));
-        tooltip.setHideDelay(Duration.millis(100));
-        tooltip.setStyle("-fx-background-color: #262324; -fx-border-color: #3a3638; "
-            + "-fx-border-radius: 8px; -fx-background-radius: 8px;");
-        return tooltip;
+    }
+
+    private static Image icon(String plantName) {
+        if (!ICONS.containsKey(plantName)) {
+            File file = AppAsset.resolve("assets/" + plantName.toLowerCase(Locale.ROOT) + "_icon.png");
+            ICONS.put(plantName, file.exists() ? new Image(file.toURI().toString()) : null);
+        }
+        return ICONS.get(plantName);
     }
 
     private static String stageText(Plant plant) {
