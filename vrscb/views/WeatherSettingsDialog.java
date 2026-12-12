@@ -1,4 +1,4 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

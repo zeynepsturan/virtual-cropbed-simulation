@@ -1,4 +1,4 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -38,7 +38,7 @@ public class WelcomeScreenView extends VBox {
 
         // --- Logo / Görsel Alanı ---
         ImageView logoView = new ImageView();
-        File logoFile = new File("assets/tomato_4_fruiting.png");
+        File logoFile = AppAsset.resolve("assets/tomato_4_fruiting.png");
         if (logoFile.exists()) {
             logoView.setImage(new Image(logoFile.toURI().toString()));
             logoView.setFitWidth(64);

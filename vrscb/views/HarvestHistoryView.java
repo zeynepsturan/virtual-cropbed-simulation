@@ -1,4 +1,4 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;

@@ -1,12 +1,15 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
+import javafx.scene.Cursor;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -57,8 +60,10 @@ public class MainScreenView {
     private HarvestHistoryView harvestHistoryView;
 
     private TopDownGardenView topDownGardenView;
+    private final ImageView toolCursorView = new ImageView();
     private int lastTargetBedIdx = -1;
     private int lastTargetSlotIdx = -1;
+    private String activeToolName = "Navigate";
     
     private FlowPane bedsContainer;
 
@@ -275,6 +280,19 @@ public class MainScreenView {
         });
 
         overlayRoot = new StackPane(mainLayout, plantDialog, weatherDialog, confirmationDialog, welcomeScreen);
+        toolCursorView.setFitWidth(40);
+        toolCursorView.setFitHeight(40);
+        toolCursorView.setPreserveRatio(true);
+        toolCursorView.setManaged(false);
+        toolCursorView.setMouseTransparent(true);
+        toolCursorView.setVisible(false);
+        overlayRoot.getChildren().add(toolCursorView);
+        overlayRoot.addEventFilter(MouseEvent.MOUSE_ENTERED, this::updateToolCursorPosition);
+        overlayRoot.addEventFilter(MouseEvent.MOUSE_MOVED, this::updateToolCursorPosition);
+        overlayRoot.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::updateToolCursorPosition);
+        overlayRoot.addEventFilter(MouseEvent.MOUSE_EXITED, e -> {
+            if (e.getTarget() == overlayRoot) toolCursorView.setVisible(false);
+        });
         StackPane.setAlignment(welcomeScreen, Pos.CENTER);
         StackPane.setAlignment(plantDialog, Pos.CENTER);
         StackPane.setAlignment(weatherDialog, Pos.CENTER);
@@ -292,7 +310,7 @@ public class MainScreenView {
         
         ToggleButton topDownTab = createTab("🗺  Top-Down Grid", tabGroup);
         ToggleButton cardGardenTab = createTab("🌱  Card View", tabGroup);
-        ToggleButton wikiTab = createTab("📖  Plant Wiki", tabGroup);
+        ToggleButton wikiTab = createTab("📖  Wiki", tabGroup);
         
         topDownTab.setSelected(true);
 
@@ -320,9 +338,13 @@ public class MainScreenView {
     
     // Boş bir slota tıklandığında AddPlantDialog açılır
     topDownGardenView.setOnSlotClickCallback((bedName, currentCount, maxCapacity, bedIdx, slotIdx) -> {
+        if (!"Navigate".equals(activeToolName)) return;
         this.lastTargetBedIdx = bedIdx;
         this.lastTargetSlotIdx = slotIdx;
         showAddPlantPopup(bedName, currentCount, maxCapacity);
+    });
+    topDownGardenView.setOnPlantSlotClickCallback((bedName, bedIdx, slotIdx) -> {
+        updateStatus(activeToolName + " selected - applied to " + bedName + ", plant slot " + (slotIdx + 1) + ".");
     });
 
     page.setCenter(topDownGardenView);
@@ -393,9 +415,9 @@ public class MainScreenView {
         Region spacer3 = new Region();
         HBox.setHgrow(spacer3, Priority.ALWAYS);
         Button saveBtn = createLinkButton("💾  Save");
-        Button loadBtn = createLinkButton("📂  Load");
+        saveBtn.setOnAction(e -> saveBtn.setText("Saved"));
 
-        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, spacer3, saveBtn, loadBtn);
+        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, spacer3, saveBtn);
 
         return new VBox(controls, nav);
     }
@@ -441,6 +463,54 @@ public class MainScreenView {
         plantDialog.setVisible(false);
     }
 
+    private void selectTool(String toolName, String imagePath, String statusMessage) {
+        activeToolName = toolName;
+        setToolCursor(imagePath);
+        updateStatus(toolName + " selected - " + statusMessage);
+    }
+
+    private void setToolCursor(String imagePath) {
+        File imageFile = AppAsset.resolve(imagePath);
+        if (!imageFile.isFile()) {
+            throw new IllegalStateException("Tool cursor image not found: " + imagePath);
+        }
+
+        Image image = new Image(imageFile.toURI().toString());
+        if (image.isError()) {
+            throw new IllegalStateException("Unable to load tool cursor image: " + imagePath, image.getException());
+        }
+
+        toolCursorView.setImage(image);
+        toolCursorView.setVisible(true);
+        if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.NONE);
+        if (topDownGardenPage != null) topDownGardenPage.setCursor(Cursor.NONE);
+        if (mainLayout != null) mainLayout.setCursor(Cursor.NONE);
+        if (overlayRoot != null) overlayRoot.setCursor(Cursor.NONE);
+        if (mainLayout != null && mainLayout.getScene() != null) {
+            mainLayout.getScene().setCursor(Cursor.NONE);
+        }
+    }
+
+    private void updateToolCursorPosition(MouseEvent event) {
+        Point2D position = overlayRoot.sceneToLocal(event.getSceneX(), event.getSceneY());
+        toolCursorView.setLayoutX(position.getX() - toolCursorView.getFitWidth() / 2.0);
+        toolCursorView.setLayoutY(position.getY() - toolCursorView.getFitHeight() / 2.0);
+        if (!"Navigate".equals(activeToolName)) toolCursorView.setVisible(true);
+    }
+
+    private void clearToolCursor() {
+        activeToolName = "Navigate";
+        toolCursorView.setVisible(false);
+        if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.DEFAULT);
+        if (topDownGardenPage != null) topDownGardenPage.setCursor(Cursor.DEFAULT);
+        if (mainLayout != null) mainLayout.setCursor(Cursor.DEFAULT);
+        if (overlayRoot != null) overlayRoot.setCursor(Cursor.DEFAULT);
+        if (mainLayout != null && mainLayout.getScene() != null) {
+            mainLayout.getScene().setCursor(Cursor.DEFAULT);
+        }
+        updateStatus("Navigate selected - browse the garden.");
+    }
+
     // --- SOL MENÜ ---
     private VBox createSidebar() {
         VBox sidebar = new VBox(8);
@@ -451,18 +521,20 @@ public class MainScreenView {
         Label toolsTitle = createSectionTitle("TOOLS");
 
         ToggleGroup toolGroup = new ToggleGroup();
+        ToggleButton navigate = createToolButton(new Label("↖"), "Navigate", toolGroup);
         ToggleButton wateringCan = createToolButtonWithImage("assets/watering_can_icon.png", "Watering Can", toolGroup);
         ToggleButton fertilizer  = createToolButtonWithImage("assets/fertilizer_tool_icon.png", "Fertilizer", toolGroup);
         ToggleButton soilTiller  = createToolButtonWithImage("assets/soil_tiller_icon.png", "Soil Tiller", toolGroup);
         ToggleButton pestControl = createToolButtonWithImage("assets/pest_control_tool_icon.png", "Pest Control", toolGroup);
         ToggleButton harvesting  = createToolButtonWithImage("assets/harvesting_tool_icon.png", "Harvesting", toolGroup);
-        wateringCan.setSelected(true);
+        navigate.setSelected(true);
 
-        wateringCan.setOnAction(e -> updateStatus("Watering Can selected - click a bed to water it."));
-        fertilizer.setOnAction(e -> updateStatus("Fertilizer selected - click a bed to fertilize it."));
-        soilTiller.setOnAction(e -> updateStatus("Soil Tiller selected - click a bed to till the soil."));
-        pestControl.setOnAction(e -> updateStatus("Pest Control selected - click a bed to treat pests."));
-        harvesting.setOnAction(e -> updateStatus("Harvesting selected - click a bed to harvest."));
+        navigate.setOnAction(e -> clearToolCursor());
+        wateringCan.setOnAction(e -> selectTool("Watering Can", "assets/watering_can_cursor.png", "click a bed to water it."));
+        fertilizer.setOnAction(e -> selectTool("Fertilizer", "assets/fertilizer_tool_cursor.png", "click a bed to fertilize it."));
+        soilTiller.setOnAction(e -> selectTool("Soil Tiller", "assets/soil_tiller_cursor.png", "click a bed to till the soil."));
+        pestControl.setOnAction(e -> selectTool("Pest Control", "assets/pest_control_tool_cursor.png", "click a bed to treat pests."));
+        harvesting.setOnAction(e -> selectTool("Harvesting", "assets/harvesting_tool_cursor.png", "click a bed to harvest."));
 
         Region sep = new Region();
         sep.setMinHeight(1);
@@ -475,7 +547,7 @@ public class MainScreenView {
         Button newBackyardBtn = createSidebarAction("New Backyard");
 
         sidebar.getChildren().addAll(
-            toolsTitle, wateringCan, fertilizer, soilTiller, pestControl, harvesting,
+            toolsTitle, navigate, wateringCan, fertilizer, soilTiller, pestControl, harvesting,
             sep,
             backyardTitle, addBedBtn, newBackyardBtn
         );
@@ -579,7 +651,7 @@ public class MainScreenView {
         bar.setPadding(new Insets(9, 20, 9, 20));
         bar.setStyle("-fx-background-color: " + BG + "; -fx-border-color: " + BORDER + "; -fx-border-width: 1 0 0 0;");
 
-        Label statusLabel = new Label("Watering Can selected - click a bed to water it.");
+        Label statusLabel = new Label("Navigate selected - browse the garden.");
         statusLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
         statusLabels.add(statusLabel);
 
@@ -627,12 +699,8 @@ public class MainScreenView {
         return bar;
     }
 
-    private ToggleButton createToolButton(String icon, String text, ToggleGroup group) {
-        return createToolButton(new Label(icon), text, group);
-    }
-
     private ToggleButton createToolButtonWithImage(String imagePath, String text, ToggleGroup group) {
-        File imageFile = new File(imagePath);
+        File imageFile = AppAsset.resolve(imagePath);
         if (!imageFile.isFile()) {
             throw new IllegalStateException("Tool icon not found: " + imagePath);
         }
@@ -643,8 +711,8 @@ public class MainScreenView {
         }
 
         ImageView imageView = new ImageView(image);
-        imageView.setFitWidth(24);
-        imageView.setFitHeight(24);
+        imageView.setFitWidth(32);
+        imageView.setFitHeight(32);
         imageView.setPreserveRatio(true);
         return createToolButton(imageView, text, group);
     }

@@ -1,12 +1,14 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.Node;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Rectangle;
+import vrscb.model.PestType;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -49,9 +51,18 @@ public class TopDownGardenView extends ScrollPane {
     }
 
     private SlotClickCallback slotClickCallback;
+    private PlantSlotClickCallback plantSlotClickCallback;
 
     public void setOnSlotClickCallback(SlotClickCallback callback) {
         this.slotClickCallback = callback;
+    }
+
+    public interface PlantSlotClickCallback {
+        void onPlantSlotClicked(String bedName, int bedIdx, int slotIdx);
+    }
+
+    public void setOnPlantSlotClickCallback(PlantSlotClickCallback callback) {
+        this.plantSlotClickCallback = callback;
     }
 
     public TopDownGardenView() {
@@ -120,14 +131,14 @@ public class TopDownGardenView extends ScrollPane {
 
     private void loadAssets() {
         try {
-            File tileFile = new File("assets/grass_tile.png");
+            File tileFile = AppAsset.resolve("assets/grass_tile.png");
             if (tileFile.exists()) grassTileImage = new Image(tileFile.toURI().toString());
 
-            File tuftFile = new File("assets/grass_tuft.png");
+            File tuftFile = AppAsset.resolve("assets/grass_tuft.png");
             if (tuftFile.exists()) grassTuftImage = new Image(tuftFile.toURI().toString());
 
             for (int i = 0; i < PLANT_ASSETS.length; i++) {
-                File plantFile = new File("assets/" + PLANT_ASSETS[i] + "_4_fruiting.png");
+                File plantFile = AppAsset.resolve("assets/" + PLANT_ASSETS[i] + "_4_fruiting.png");
                 if (plantFile.exists()) {
                     plantImages.put(i + 1, new Image(plantFile.toURI().toString()));
                 }
@@ -182,6 +193,11 @@ public class TopDownGardenView extends ScrollPane {
     }
 
     private void layoutBeds() {
+        for (Node node : bedLayer.getChildren()) {
+            if (node instanceof RaisedBedNode) {
+                ((RaisedBedNode) node).clearPests();
+            }
+        }
         bedLayer.getChildren().clear();
         if (gridCols <= 0 || gridRows <= 0) return;
 
@@ -221,6 +237,12 @@ public class TopDownGardenView extends ScrollPane {
                 }
             }
 
+            if (bedIdx == 0 && slots != null) {
+                if (slots.getOrDefault(0, 0) > 0) bed.addPest(0, PestType.CATERPILLAR);
+                if (slots.getOrDefault(1, 0) > 0) bed.addPest(1, PestType.APHID);
+                if (slots.getOrDefault(2, 0) > 0) bed.addPest(2, PestType.ROOT_FLY);
+            }
+
             final int occupiedCount = currentPlantCount;
 
             // Slota basılınca BOŞSA popup açar
@@ -231,6 +253,8 @@ public class TopDownGardenView extends ScrollPane {
                     if (slotClickCallback != null) {
                         slotClickCallback.onEmptySlotClicked(bedName, occupiedCount, cap, bedIdx, slot);
                     }
+                } else if (plantSlotClickCallback != null) {
+                    plantSlotClickCallback.onPlantSlotClicked(bedName, bedIdx, slot);
                 }
             });
 
@@ -280,7 +304,7 @@ public class TopDownGardenView extends ScrollPane {
 
         cell.setOnMouseEntered(e -> {
             hoverOverlay.setStyle("-fx-border-color: " + LIME + "; -fx-border-width: 1.5px;");
-            cell.setStyle("-fx-cursor: hand;");
+            cell.setStyle("");
         });
         cell.setOnMouseExited(e -> hoverOverlay.setStyle("-fx-border-color: transparent;"));
 

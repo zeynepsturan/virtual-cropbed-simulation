@@ -1,4 +1,4 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.application.Application;
 import javafx.scene.Scene;

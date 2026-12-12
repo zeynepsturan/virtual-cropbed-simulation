@@ -1,4 +1,4 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.scene.paint.Color;
 

@@ -1,4 +1,4 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -199,7 +199,7 @@ public class AddPlantDialog extends VBox {
 
     private Node getPlantIconNode(String plantName) {
         String iconFileName = plantName.toLowerCase() + "_icon.png";
-        File iconFile = new File("assets/" + iconFileName);
+        File iconFile = AppAsset.resolve("assets/" + iconFileName);
 
         if (iconFile.exists()) {
             try {

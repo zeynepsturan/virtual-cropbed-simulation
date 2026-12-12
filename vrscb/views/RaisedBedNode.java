@@ -1,7 +1,10 @@
-package vrscb;
+package vrscb.views;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.scene.Group;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -13,8 +16,11 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.*;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
+import javafx.animation.KeyValue;
+import vrscb.model.PestType;
 
 import java.io.File;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntConsumer;
@@ -25,6 +31,7 @@ public class RaisedBedNode extends Group {
     private static final double A_CELL = 128, A_T = 28, A_INNER = 40, A_FACE = 56;
 
     private static Image postBack, backMid, side, frontMid, postFront, soilDry, soilWet;
+    private static final Map<PestType, Image[]> pestFrames = new EnumMap<>(PestType.class);
     private static boolean loaded;
 
     private final int capacity, cols, rows;
@@ -36,10 +43,11 @@ public class RaisedBedNode extends Group {
     private final Map<Integer, ImageView> plantViews = new HashMap<>();
     private final Map<Integer, Tooltip> plantTooltips = new HashMap<>();
     private final Map<Integer, Rectangle> slotRects = new HashMap<>();
+    private final Map<ImageView, Timeline> pestAnimations = new HashMap<>();
     private IntConsumer onSlotClicked = i -> {};
 
     private static Image load(String name) {
-        File f = new File("assets/" + name);
+        File f = AppAsset.resolve("assets/" + name);
         return f.exists() ? new Image(f.toURI().toString()) : null;
     }
 
@@ -189,12 +197,107 @@ public class RaisedBedNode extends Group {
         }
     }
 
+    public ImageView addPest(int slotIndex, PestType type) {
+        if (slotIndex < 0 || slotIndex >= cols * rows) {
+            throw new IllegalArgumentException("Invalid plant slot: " + slotIndex);
+        }
+        if (type == null) {
+            throw new IllegalArgumentException("Pest type must not be null");
+        }
+
+        Image[] frames = getPestFrames(type);
+        double width = cell * 0.8;
+        double height = cell * 0.6;
+
+        ImageView pest = new ImageView(frames[0]);
+        pest.setFitWidth(width);
+        pest.setFitHeight(height);
+        pest.setPreserveRatio(true);
+        pest.setSmooth(true);
+        pest.setMouseTransparent(true);
+        pest.setLayoutX(getSlotCenterX(slotIndex) - width / 2.0);
+        double verticalOffset = type == PestType.ROOT_FLY ? -cell * 0.35 : cell * 0.15;
+        pest.setLayoutY(getSlotCenterY(slotIndex) + verticalOffset - height / 2.0);
+        if (Math.random() < 0.5) pest.setScaleX(-1);
+
+        plantLayer.getChildren().add(pest);
+
+        Timeline animation;
+        if (type == PestType.ROOT_FLY) {
+            animation = new Timeline(
+                new KeyFrame(Duration.millis(225), event -> pest.setImage(frames[1]),
+                    new KeyValue(pest.translateYProperty(), -cell * 0.08)),
+                new KeyFrame(Duration.millis(450), event -> pest.setImage(frames[0]),
+                    new KeyValue(pest.translateYProperty(), 0))
+            );
+        } else {
+            animation = new Timeline(new KeyFrame(Duration.millis(450), event ->
+                pest.setImage(pest.getImage() == frames[0] ? frames[1] : frames[0])
+            ));
+        }
+        animation.setCycleCount(Animation.INDEFINITE);
+        animation.play();
+        pestAnimations.put(pest, animation);
+        return pest;
+    }
+
+    public void removePest(ImageView pest) {
+        Timeline animation = pestAnimations.remove(pest);
+        if (animation != null) animation.stop();
+        plantLayer.getChildren().remove(pest);
+    }
+
+    public void clearPests() {
+        for (Timeline animation : pestAnimations.values()) animation.stop();
+        for (ImageView pest : pestAnimations.keySet()) plantLayer.getChildren().remove(pest);
+        pestAnimations.clear();
+    }
+
+    private static Image[] getPestFrames(PestType type) {
+        Image[] frames = pestFrames.get(type);
+        if (frames == null) {
+            String assetName;
+            switch (type) {
+                case APHID:
+                    assetName = "pest_aphid";
+                    break;
+                case CATERPILLAR:
+                    assetName = "pest_caterpillar";
+                    break;
+                case ROOT_FLY:
+                    assetName = "pest_root_fly";
+                    break;
+                default:
+                    throw new IllegalArgumentException("Unsupported pest type: " + type);
+            }
+            frames = new Image[] {
+                loadRequired(assetName + "_0.png"),
+                loadRequired(assetName + "_1.png")
+            };
+            pestFrames.put(type, frames);
+        }
+        return frames;
+    }
+
+    private static Image loadRequired(String name) {
+        File file = AppAsset.resolve("assets/" + name);
+        if (!file.isFile()) {
+            throw new IllegalStateException("Pest image not found: " + file.getAbsolutePath());
+        }
+
+        Image image = new Image(file.toURI().toString());
+        if (image.isError()) {
+            throw new IllegalStateException("Unable to load pest image: " + file.getAbsolutePath(), image.getException());
+        }
+        return image;
+    }
+
     /** İkon grafikli özel Tooltip üretici */
     /** Adının yanında küçük ikon/emoji içeren kompakt Tooltip üretici */
 private Tooltip createCustomPlantTooltip(String plantName, int day, String stage, double moisture, double health) {
     // İkon kontrolü (assets/bitkiadı_icon.png)
     String iconPath = "assets/" + plantName.toLowerCase() + "_icon.png";
-    File iconFile = new File(iconPath);
+    File iconFile = AppAsset.resolve(iconPath);
     
     // İkon varsa adının yanına görsel eklemek için ImageView, yoksa Varsayılan İsim
     String formattedTitle = capitalize(plantName);
