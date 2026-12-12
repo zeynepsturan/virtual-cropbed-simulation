@@ -664,13 +664,18 @@ public class MainScreenView {
         Label toolsTitle = createSectionTitle("TOOLS");
 
         ToggleGroup toolGroup = new ToggleGroup();
-        ToggleButton navigate = createToolButton(new Label("↖"), "Navigate", toolGroup);
+        ToggleButton navigate = createToolButtonWithImage("assets/navigate_icon.png", "Navigate", toolGroup);
         ToggleButton wateringCan = createToolButtonWithImage("assets/watering_can_icon.png", "Watering Can", toolGroup);
         ToggleButton fertilizer  = createToolButtonWithImage("assets/fertilizer_tool_icon.png", "Fertilizer", toolGroup);
         ToggleButton soilTiller  = createToolButtonWithImage("assets/soil_tiller_icon.png", "Soil Tiller", toolGroup);
         ToggleButton pestControl = createToolButtonWithImage("assets/pest_control_tool_icon.png", "Pest Control", toolGroup);
         ToggleButton harvesting  = createToolButtonWithImage("assets/harvesting_tool_icon.png", "Harvesting", toolGroup);
         navigate.setSelected(true);
+        navigate.setAlignment(Pos.CENTER_LEFT);
+        navigate.setPadding(new Insets(0, 0, 0, 14));
+        if (navigate.getGraphic() != null) {
+            navigate.getGraphic().setTranslateX(-5);
+        }
 
         navigate.setOnAction(e -> clearToolCursor());
         wateringCan.setOnAction(e -> selectTool("Watering Can", "assets/watering_can_cursor.png", "click a bed to water it."));
