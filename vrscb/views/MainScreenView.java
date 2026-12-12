@@ -148,11 +148,14 @@ public class MainScreenView {
         }
     }
 
-    /** The gardener has left the welcome screen: time starts flowing. */
+    /**
+     * The gardener has left the welcome screen. FR-1: the new backyard starts at day 0 in the
+     * PAUSED state, so the Gardener can add beds and plants before time starts.
+     */
     private void startSimulation() {
         welcomeScreen.setVisible(false);
-        clock.resume();
         refreshSimulationInfo();
+        updateStatus("Day 0, paused. Add a bed and plants, then press Resume or +1 Day.");
     }
 
     // --- Control bar actions (UC-14, UC-18) ---
