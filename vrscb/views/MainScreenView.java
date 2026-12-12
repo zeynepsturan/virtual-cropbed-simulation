@@ -449,10 +449,8 @@ public class MainScreenView {
 
         Region spacer3 = new Region();
         HBox.setHgrow(spacer3, Priority.ALWAYS);
-        Button saveBtn = createLinkButton("💾  Save");
-        saveBtn.setOnAction(e -> saveBtn.setText("Saved"));
 
-        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, spacer3, saveBtn);
+        nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, spacer3);
 
         return new VBox(controls, nav);
     }
