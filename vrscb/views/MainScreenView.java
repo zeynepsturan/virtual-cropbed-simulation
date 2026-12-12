@@ -20,6 +20,7 @@ import vrscb.model.Backyard;
 import vrscb.model.Config;
 import vrscb.model.ControlPanel;
 import vrscb.model.GardenException;
+import vrscb.model.GardenTool;
 import vrscb.model.Plant;
 import vrscb.model.RaisedBed;
 import vrscb.model.Species;
@@ -86,6 +87,7 @@ public class MainScreenView {
     private final List<Button> addDayButtons = new ArrayList<>();
     private final List<ToggleButton> speedButtons = new ArrayList<>();
     private final List<Label> statusLabels = new ArrayList<>();
+    private final List<Label> harvestTotalLabels = new ArrayList<>();
 
     private static final Map<WeatherType, String> WEATHER_ICONS = new EnumMap<>(Map.of(
         WeatherType.SUNNY, "☀",
@@ -127,7 +129,7 @@ public class MainScreenView {
                 lastFrame = now;
                 if (clock.update(elapsedSeconds)) {
                     refreshSimulationInfo();
-                    topDownGardenView.refresh();
+                    refreshGarden();
                 }
             }
         };
@@ -166,10 +168,10 @@ public class MainScreenView {
         try {
             clock.advanceOneDay();
             refreshSimulationInfo();
-            topDownGardenView.refresh();
+            refreshGarden();
             updateStatus("Advanced to day " + clock.getDay() + ".");
         } catch (GardenException ex) {
-            updateStatus(ex.getMessage());
+            updateError(ex.getMessage());
         }
     }
 
@@ -349,15 +351,20 @@ public class MainScreenView {
     
     topDownGardenView = new TopDownGardenView(backyard);
 
-    // A click on an empty slot opens the AddPlantDialog (only with the Navigate tool).
+    // Without a tool a click on an empty slot opens the AddPlantDialog; with a tool the tool is used.
     topDownGardenView.setOnEmptySlotClicked((bed, slotIdx) -> {
-        if (!"Navigate".equals(activeToolName)) return;
+        if (backyard.getControlPanel().getSelectedTool() != null) {
+            applySelectedTool(bed, null);
+            return;
+        }
         this.lastTargetBed = bed;
         this.lastTargetSlotIdx = slotIdx;
         showAddPlantPopup(bed.getName(), bed.getPlantCount(), bed.getCapacity());
     });
     topDownGardenView.setOnPlantSlotClicked((bed, slotIdx) -> {
-        updateStatus(activeToolName + " selected - applied to " + bed.getName() + ", plant slot " + (slotIdx + 1) + ".");
+        if (backyard.getControlPanel().getSelectedTool() != null) {
+            applySelectedTool(bed, bed.getPlantAt(slotIdx));
+        }
     });
     topDownGardenView.setOnResizeBedRequested(this::showChangeCapacityDialog);
     topDownGardenView.setOnRemoveBedRequested(bed ->
@@ -453,7 +460,7 @@ public class MainScreenView {
             // FR-41: day 0, PAUSED; plants, pests and harvest history removed; beds kept.
             backyard.reset();
             refreshSimulationInfo();
-            topDownGardenView.refresh();
+            refreshGarden();
             updateStatus("Simulation reset to day 0. Press Resume to start again.");
         });
         confirmationDialog.setVisible(true);
@@ -483,7 +490,7 @@ public class MainScreenView {
             // The model checks the capacity and the number of beds and throws a GardenException.
             RaisedBed bed = backyard.addBed(RaisedBed.parseCapacity(text));
             bedDialog.setVisible(false);
-            topDownGardenView.refresh();
+            refreshGarden();
             updateStatus(bed.getName() + " added with room for " + bed.getCapacity() + " plants.");
         });
     }
@@ -495,7 +502,7 @@ public class MainScreenView {
             "Change", String.valueOf(bed.getCapacity()), text -> {
                 bed.setCapacity(RaisedBed.parseCapacity(text));
                 bedDialog.setVisible(false);
-                topDownGardenView.refresh();
+                refreshGarden();
                 updateStatus(bed.getName() + " now has room for " + bed.getCapacity() + " plants.");
             });
     }
@@ -504,7 +511,7 @@ public class MainScreenView {
     private void removeBed(RaisedBed bed) {
         String name = bed.getName();
         backyard.removeBed(bed);
-        topDownGardenView.refresh();
+        refreshGarden();
         updateStatus(name + " removed.");
     }
 
@@ -517,10 +524,24 @@ public class MainScreenView {
             }
             backyard.reset();
             refreshSimulationInfo();
-            topDownGardenView.refresh();
+            refreshGarden();
             updateStatus("New backyard created. Add a bed to start.");
         });
         confirmationDialog.setVisible(true);
+    }
+
+    /**
+     * FR-43, FR-44: uses the selected tool on the clicked bed or plant. The model changes the garden and
+     * returns a message; if it refuses (for example a bed that still has plants for the Soil Tiller) the
+     * garden is not changed and the reason is shown in the error colour (FR-53).
+     */
+    private void applySelectedTool(RaisedBed bed, Plant plant) {
+        try {
+            updateStatus(backyard.getControlPanel().applySelectedTool(bed, plant));
+        } catch (GardenException ex) {
+            updateError(ex.getMessage());
+        }
+        refreshGarden();
     }
 
     /** FR-8, FR-9: plants the chosen species in the slot that was clicked. */
@@ -533,10 +554,10 @@ public class MainScreenView {
             Plant plant = lastTargetBed.addPlant(Species.valueOf(plantName.toUpperCase(Locale.ROOT)), lastTargetSlotIdx);
             updateStatus(plant.getName() + " planted in " + lastTargetBed.getName() + ".");
         } catch (GardenException ex) {
-            updateStatus(ex.getMessage());
+            updateError(ex.getMessage());
         }
         hideAddPlantPopup();
-        topDownGardenView.refresh();
+        refreshGarden();
     }
 
     public void showAddPlantPopup(String bedName, int current, int capacity) {
@@ -550,6 +571,12 @@ public class MainScreenView {
 
     private void selectTool(String toolName, String imagePath, String statusMessage) {
         activeToolName = toolName;
+        ControlPanel panel = backyard.getControlPanel();
+        for (GardenTool tool : panel.getTools()) {
+            if (tool.getName().equals(toolName)) {
+                panel.selectTool(tool); // FR-43
+            }
+        }
         setToolCursor(imagePath);
         updateStatus(toolName + " selected - " + statusMessage);
     }
@@ -585,6 +612,7 @@ public class MainScreenView {
 
     private void clearToolCursor() {
         activeToolName = "Navigate";
+        backyard.getControlPanel().selectTool(null);
         toolCursorView.setVisible(false);
         if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.DEFAULT);
         if (topDownGardenPage != null) topDownGardenPage.setCursor(Cursor.DEFAULT);
@@ -746,8 +774,10 @@ public class MainScreenView {
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
 
-        Label harvest = new Label("Total harvest: 0.06 kg");
+        Label harvest = new Label();
         harvest.setStyle("-fx-text-fill: " + LIME + "; -fx-font-size: 12px; -fx-font-weight: bold;");
+        harvestTotalLabels.add(harvest);
+        showHarvestTotal();
 
         bar.getChildren().addAll(statusLabel, sp, harvest);
         return bar;
@@ -929,6 +959,29 @@ public class MainScreenView {
     private void updateStatus(String message) {
         for (Label statusLabel : statusLabels) {
             statusLabel.setText(message);
+            statusLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
         }
+    }
+
+    /** Shows a rejected action in the status bar in the error colour (FR-53). */
+    private void updateError(String message) {
+        for (Label statusLabel : statusLabels) {
+            statusLabel.setText(message);
+            statusLabel.setStyle("-fx-text-fill: " + AppStyles.ERROR_TEXT + "; -fx-font-size: 12px;");
+        }
+    }
+
+    /** The total harvest of the backyard (FR-49), taken from its harvest history. */
+    private void showHarvestTotal() {
+        String text = String.format(Locale.ROOT, "Total harvest: %.2f kg", backyard.getTotalYieldKg());
+        for (Label label : harvestTotalLabels) {
+            label.setText(text);
+        }
+    }
+
+    /** Draws the garden and the harvest total from the model again. */
+    private void refreshGarden() {
+        topDownGardenView.refresh();
+        showHarvestTotal();
     }
 }

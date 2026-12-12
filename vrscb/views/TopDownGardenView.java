@@ -31,6 +31,8 @@ public class TopDownGardenView extends ScrollPane {
     private static final String LIME = AppStyles.LIME;
     /** Space kept free for the vertical scroll bar when there are more beds than fit on the screen. */
     private static final double SCROLL_BAR_SPACE = 14;
+    /** Above this soil moisture the picture of the wet soil is used. */
+    private static final double WET_SOIL_MOISTURE = 0.60;
 
     private final Backyard backyard;
     private final double tileSize = 60;
@@ -197,6 +199,8 @@ public class TopDownGardenView extends ScrollPane {
             bed.setLayoutX(gridOffsetX + curCol * tileSize - bed.getSoilOffsetX());
             bed.setLayoutY(gridOffsetY + curRow * tileSize - bed.getSoilOffsetY());
 
+            // The soil picture is wet after watering and dry again when the moisture falls.
+            bed.setWatered(modelBed.getSoil().getMoisture() > WET_SOIL_MOISTURE);
             showPlants(modelBed, bed);
 
             bed.setOnSlotClicked(slot -> {
