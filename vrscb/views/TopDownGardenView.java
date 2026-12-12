@@ -224,8 +224,7 @@ public class TopDownGardenView extends ScrollPane {
         for (int slot = 0; slot < modelBed.getCapacity(); slot++) {
             Plant plant = modelBed.getPlantAt(slot);
             if (plant == null) continue;
-            bedNode.setPlant(slot, PlantImages.of(plant), plant.getName(), plant.getAge(),
-                plant.getGrowthStage().toString(), plant.getHydration(), plant.getHealth());
+            bedNode.setPlant(slot, PlantImages.of(plant), PlantTooltip.create(plant, modelBed));
             for (Pest pest : plant.getPests()) {
                 bedNode.addPest(slot, pest.getType());
             }
