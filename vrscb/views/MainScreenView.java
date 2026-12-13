@@ -98,6 +98,7 @@ public class MainScreenView {
     private final List<Button> pauseButtons = new ArrayList<>();
     private final List<Button> addDayButtons = new ArrayList<>();
     private final List<ToggleButton> speedButtons = new ArrayList<>();
+    private final List<ToggleButton> toolButtons = new ArrayList<>();
     private final List<Label> statusLabels = new ArrayList<>();
     private final List<Label> harvestTotalLabels = new ArrayList<>();
 
@@ -174,12 +175,15 @@ public class MainScreenView {
 
     /**
      * The gardener has left the welcome screen. FR-1: the new backyard starts at day 0 in the
-     * PAUSED state, so the Gardener can add beds and plants before time starts.
+     * PAUSED state, so the Gardener can add beds and plants before time starts. A saved backyard
+     * continues on its own day, also PAUSED.
      */
     private void startSimulation() {
         welcomeScreen.setVisible(false);
         refreshSimulationInfo();
-        updateStatus("Day 0, paused. Add a bed and plants, then press Resume or +1 Day.");
+        updateStatus(hasSavedGarden
+            ? "Welcome back. Day " + clock.getDay() + ", paused. Press Resume or +1 Day to continue."
+            : "Day 0, paused. Add a bed and plants, then press Resume or +1 Day.");
     }
 
     // --- Control bar actions (UC-14, UC-18) ---
@@ -334,7 +338,8 @@ public class MainScreenView {
             event.consume();
         });
 
-        overlayRoot = new StackPane(mainLayout, modalBackdrop, plantDialog, weatherDialog, bedDialog, confirmationDialog, welcomeScreen);
+        // The welcome screen is below the dialogs, so the exit confirmation is visible on it too.
+        overlayRoot = new StackPane(mainLayout, welcomeScreen, modalBackdrop, plantDialog, weatherDialog, bedDialog, confirmationDialog);
         Runnable syncModalBackdrop = () -> modalBackdrop.setVisible(
             plantDialog.isVisible() || weatherDialog.isVisible()
                 || bedDialog.isVisible() || confirmationDialog.isVisible());
@@ -712,6 +717,7 @@ public class MainScreenView {
 
     private void selectTool(String toolName, String imagePath, String statusMessage) {
         activeToolName = toolName;
+        showActiveTool();
         ControlPanel panel = backyard.getControlPanel();
         for (GardenTool tool : panel.getTools()) {
             if (tool.getName().equals(toolName)) {
@@ -720,6 +726,13 @@ public class MainScreenView {
         }
         setToolCursor(imagePath);
         updateStatus(toolName + " selected - " + statusMessage);
+    }
+
+    /** Both garden pages have their own tool buttons, so the active tool is marked on both. */
+    private void showActiveTool() {
+        for (ToggleButton button : toolButtons) {
+            button.setSelected(button.getText().equals(activeToolName));
+        }
     }
 
     private void setToolCursor(String imagePath) {
@@ -771,6 +784,7 @@ public class MainScreenView {
 
     private void clearToolCursor() {
         activeToolName = "Navigate";
+        showActiveTool();
         backyard.getControlPanel().selectTool(null);
         toolCursorView.setVisible(false);
         if (topDownGardenView != null) topDownGardenView.setCursor(Cursor.DEFAULT);
@@ -800,6 +814,7 @@ public class MainScreenView {
         ToggleButton pestControl = createToolButtonWithImage("assets/pest_control_tool_icon.png", "Pest Control", toolGroup);
         ToggleButton harvesting  = createToolButtonWithImage("assets/harvesting_tool_icon.png", "Harvesting", toolGroup);
         navigate.setSelected(true);
+        toolButtons.addAll(List.of(navigate, wateringCan, fertilizer, soilTiller, pestControl, harvesting));
         navigate.setAlignment(Pos.CENTER_LEFT);
         navigate.setPadding(new Insets(0, 0, 0, 14));
         if (navigate.getGraphic() != null) {

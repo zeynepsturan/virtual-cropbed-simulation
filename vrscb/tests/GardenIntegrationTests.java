@@ -126,7 +126,7 @@ public class GardenIntegrationTests {
         plant.addPest(new Aphid());
         check(bed.hasPests(), "bed has pests");
         String message = tool.use(bed, null);
-        check(message.contains("no pests left") && !bed.hasPests(), "one treatment removes a new pest (FR-26): " + message);
+        check(message.contains("no pests remain") && !bed.hasPests(), "one treatment removes a new pest (FR-26): " + message);
     }
 
     static void testRemoveBedAndReset() {
