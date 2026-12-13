@@ -334,7 +334,8 @@ public class MainScreenView {
             event.consume();
         });
 
-        overlayRoot = new StackPane(mainLayout, modalBackdrop, plantDialog, weatherDialog, bedDialog, confirmationDialog, welcomeScreen);
+        // The welcome screen is below the dialogs, so the exit confirmation is visible on it too.
+        overlayRoot = new StackPane(mainLayout, welcomeScreen, modalBackdrop, plantDialog, weatherDialog, bedDialog, confirmationDialog);
         Runnable syncModalBackdrop = () -> modalBackdrop.setVisible(
             plantDialog.isVisible() || weatherDialog.isVisible()
                 || bedDialog.isVisible() || confirmationDialog.isVisible());
