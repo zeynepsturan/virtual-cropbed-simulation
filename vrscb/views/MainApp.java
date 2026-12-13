@@ -2,12 +2,14 @@ package vrscb.views;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import vrscb.model.Backyard;
 import vrscb.model.GameState;
 import vrscb.model.GardenException;
 import vrscb.model.SaveManager;
 
+import java.io.File;
 import java.io.IOException;
 
 public class MainApp extends Application {
@@ -45,6 +47,10 @@ public class MainApp extends Application {
         Scene scene = new Scene(mainView.getRoot(), 1000, 650);
 
         primaryStage.setTitle("Virtual Raised-Bed Crop Simulator");
+        File logoFile = AppAsset.resolve("assets/logo.png");
+        if (logoFile.isFile()) {
+            primaryStage.getIcons().add(new Image(logoFile.toURI().toString()));
+        }
         primaryStage.setScene(scene);
         primaryStage.setOnCloseRequest(event -> {
             if (allowClose) return;
