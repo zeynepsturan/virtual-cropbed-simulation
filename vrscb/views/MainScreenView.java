@@ -557,11 +557,6 @@ public class MainScreenView {
         confirmationDialog.setVisible(true);
     }
 
-    public void showExitConfirmation(Runnable onExit) {
-        confirmationDialog.showExitConfirmation(onExit, onExit);
-        confirmationDialog.setVisible(true);
-    }
-
     public void showExitConfirmation(Runnable onSaveAndExit, Runnable onExitWithoutSaving) {
         confirmationDialog.showExitConfirmation(onSaveAndExit, onExitWithoutSaving);
         confirmationDialog.setVisible(true);
