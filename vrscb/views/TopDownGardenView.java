@@ -402,8 +402,9 @@ public class TopDownGardenView extends ScrollPane {
                 pests.add(pest.getType());
             }
             bedNode.showPests(slot, pests);
+            // A dead plant already has its own picture, so it gets no health warning.
             bedNode.setPlantHealthWarning(slot,
-                plant.getHealth() < PlantTooltip.HEALTH_WARNING);
+                !plant.isDead() && plant.getHealth() < PlantTooltip.HEALTH_WARNING);
         }
     }
 
