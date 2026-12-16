@@ -17,6 +17,10 @@ public class MainApp extends Application {
     private MainScreenView mainView;
     private boolean allowClose;
 
+    /** Shown to the Gardener; the technical reason is only written to the console. */
+    private static final String LOAD_WARNING = "The saved backyard could not be opened "
+        + "(the save file is damaged or from another version). A new backyard will start.";
+
     @Override
     public void start(Stage primaryStage) {
         GameState savedState = null;
@@ -24,8 +28,8 @@ public class MainApp extends Application {
         try {
             savedState = SaveManager.load();
         } catch (IOException ex) {
-            loadWarning = "Saved backyard could not be loaded; a new backyard will start. " + ex.getMessage();
-            System.err.println(loadWarning);
+            loadWarning = LOAD_WARNING;
+            System.err.println("Could not load the save file: " + ex.getMessage());
         }
 
         Backyard backyard;
@@ -35,8 +39,8 @@ public class MainApp extends Application {
             try {
                 backyard = Backyard.restore(savedState);
             } catch (IllegalArgumentException | GardenException ex) {
-                loadWarning = "Saved backyard could not be restored; a new backyard will start. " + ex.getMessage();
-                System.err.println(loadWarning);
+                loadWarning = LOAD_WARNING;
+                System.err.println("Could not restore the save file: " + ex.getMessage());
                 backyard = new Backyard("My Backyard");
                 savedState = null;
             }
