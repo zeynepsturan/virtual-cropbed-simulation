@@ -280,6 +280,8 @@ public class Backyard {
         for (RaisedBed bed : new ArrayList<>(beds)) {
             removeBed(bed);
         }
+        // FR-1: a new backyard has a new clock, so the speed is the default 1x again.
+        clock.setSpeed(SimulationSpeed.X1);
         reset();
         controlPanel.resetWeatherSettings();
         weatherManager.generateWeather();

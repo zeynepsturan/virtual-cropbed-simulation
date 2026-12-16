@@ -301,6 +301,20 @@ public class GardenManagementTests {
         check(near(yard.getControlPanel().getPercentage(WeatherType.CLOUDY), 100), "reset keeps the weather settings");
     }
 
+    static void testCreateNewBackyard() {
+        Backyard yard = backyard();
+        yard.getControlPanel().setWeather(20, 30, 50, 2);
+        yard.addBed(3).addPlant(Species.CARROT);
+        yard.getClock().setSpeed(SimulationSpeed.X4);
+        yard.getClock().advanceOneDay();
+        yard.createNewBackyard();
+        check(yard.getBeds().isEmpty() && yard.getHarvestHistory().isEmpty(), "a new backyard has no beds and no history (FR-1)");
+        check(yard.getClock().getDay() == 0 && !yard.getClock().isRunning()
+                && yard.getClock().getSpeed() == SimulationSpeed.X1, "a new backyard starts at day 0, paused, at 1x (FR-1)");
+        check(near(yard.getControlPanel().getPercentage(WeatherType.SUNNY), 40)
+                && near(yard.getControlPanel().getTemperatureOffset(), 0), "a new backyard has the default weather settings (FR-1)");
+    }
+
     static void testSnapshotRestore() {
         Backyard yard = backyard();
         yard.getControlPanel().setWeather(20, 30, 50, 2);
@@ -473,6 +487,7 @@ public class GardenManagementTests {
         testPauseAndOneDayStep();
         testDailyUpdateOrder();
         testResetRestoresTheGarden();
+        testCreateNewBackyard();
         testSnapshotRestore();
 
         testFiveToolsAndSelection();
