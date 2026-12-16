@@ -280,20 +280,25 @@ public class TopDownGardenView extends ScrollPane {
 
         double availableWidth = viewWidth;
         int cols = Math.max(1, (int) Math.ceil(availableWidth / tileSize));
+        // The grass fills the whole view, also the last tile that is only partly visible.
         int viewRows = Math.max(1, (int) Math.ceil(viewHeight / tileSize));
-        int rows = Math.max(viewRows, neededRows(cols));
-        if (rows > viewRows) {
+        // The beds must fit in the rows that are fully visible, otherwise the view scrolls.
+        int fullRows = Math.max(1, (int) Math.floor(viewHeight / tileSize));
+        boolean scroll = neededRows(cols) > fullRows;
+        if (scroll) {
             // A scroll bar will appear, so the garden gets a little narrower.
             availableWidth = viewWidth - SCROLL_BAR_SPACE;
             cols = Math.max(1, (int) Math.ceil(availableWidth / tileSize));
-            rows = Math.max(viewRows, neededRows(cols));
         }
+        int rows = scroll ? Math.max(viewRows, neededRows(cols)) : viewRows;
+        // Without this the slightly larger grass would always show a scroll bar.
+        setVbarPolicy(scroll ? ScrollBarPolicy.AS_NEEDED : ScrollBarPolicy.NEVER);
         // The grass is built again only when the size of the garden changes.
         boolean sameGrid = cols == gridCols && rows == gridRows && !grassGrid.getChildren().isEmpty();
         gridCols = cols;
         gridRows = rows;
         gridOffsetX = (availableWidth - gridCols * tileSize) / 2.0;
-        gridOffsetY = rows == viewRows ? (viewHeight - gridRows * tileSize) / 2.0 : 0;
+        gridOffsetY = scroll ? 0 : (viewHeight - gridRows * tileSize) / 2.0;
 
         if (!sameGrid) {
             grassGrid.getChildren().clear();
