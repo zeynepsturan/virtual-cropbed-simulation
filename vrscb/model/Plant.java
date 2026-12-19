@@ -18,7 +18,7 @@ import java.util.Random;
  * 3. hydration = average(hydration, soil moisture) (FR-17).
  * 4. pests: existing ones grow, then new ones may attach (FR-24, FR-25).
  * 5. health loss or recovery, and death (FR-13, FR-14, FR-15, FR-34).
- * The SimulationClock (Person B) must update the soil moisture BEFORE it notifies the plants.
+ * The SimulationClock must update the soil moisture BEFORE it notifies the plants.
  */
 public abstract class Plant implements TimeObserver, WeatherObserver, PlantCategory {
 
@@ -354,7 +354,7 @@ public abstract class Plant implements TimeObserver, WeatherObserver, PlantCateg
         return regrowing;
     }
 
-    /** True if the soil quality of the bed is below what this plant needs (warning in the StatusView). */
+    /** True if the soil quality of the bed is below what this plant needs (warning in the plant tooltip, FR-22). */
     public boolean isSoilInsufficient() {
         return soil.getQuality() < getSoilQualityNeed();
     }

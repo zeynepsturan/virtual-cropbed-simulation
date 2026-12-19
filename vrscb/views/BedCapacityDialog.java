@@ -95,7 +95,7 @@ public class BedCapacityDialog extends VBox {
     /**
      * Prepares the dialog.
      *
-     * @param title   the title, for example "Add bed"
+     * @param title   the title, for example "Add Bed"
      * @param info    one line of help text
      * @param okText  text of the confirm button
      * @param initial capacity shown in the text field

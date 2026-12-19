@@ -23,7 +23,7 @@ public class WeatherManager {
     private Weather currentWeather;
 
     /**
-     * Creates the manager and generates the weather of day 0, so that the StatusView has a
+     * Creates the manager and generates the weather of day 0, so that the GUI has a
      * weather to show from the start (FR-50). Nobody is registered yet, so nobody is notified.
      *
      * @param settings the weather percentages and the temperature offset (the ControlPanel)

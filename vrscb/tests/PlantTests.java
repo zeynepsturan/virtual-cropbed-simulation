@@ -5,7 +5,7 @@ import vrscb.model.*;
 import java.util.Random;
 
 /**
- * Tests of the plant and pest model (Person A), plain Java, no JUnit.
+ * Tests of the plant and pest model, plain Java, no JUnit.
  * Run from the repository root:
  *   javac -d out vrscb/model/*.java vrscb/tests/PlantTests.java
  *   java -cp out vrscb.tests.PlantTests

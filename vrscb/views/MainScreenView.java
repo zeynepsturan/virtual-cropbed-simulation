@@ -598,8 +598,8 @@ public class MainScreenView {
 
     /** FR-3, FR-4: asks for the capacity of a new bed. */
     private void showAddBedDialog() {
-        bedDialog.open("Add bed", "A new raised bed with its own soil is added to the backyard (up to "
-            + Config.MAX_BEDS + " beds).", "Add bed", "3", text -> {
+        bedDialog.open("Add Bed", "A new raised bed with its own soil is added to the backyard (up to "
+            + Config.MAX_BEDS + " beds).", "Add Bed", "3", text -> {
             // The model checks the capacity and the number of beds and throws a GardenException.
             RaisedBed bed = backyard.addBed(RaisedBed.parseCapacity(text));
             bedDialog.setVisible(false);
