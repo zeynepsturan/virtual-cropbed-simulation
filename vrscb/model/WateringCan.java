@@ -22,10 +22,8 @@ public class WateringCan implements GardenTool {
                 watered++;
             }
         }
-        String target = plant != null && !plant.isDead()
-                ? plant.getName() + " is watered (" + bed.getName() + "). "
-                : "Watered " + bed.getName() + " (" + watered + (watered == 1 ? " plant" : " plants")
-                        + "). ";
-        return target + "Soil moisture is now " + Percent.of(bed.getSoil().getMoisture()) + ".";
+        // The whole bed is watered, also when the Gardener clicked on one plant.
+        return "Watered " + bed.getName() + " (" + watered + (watered == 1 ? " plant" : " plants")
+                + "). Soil moisture is now " + Percent.of(bed.getSoil().getMoisture()) + ".";
     }
 }

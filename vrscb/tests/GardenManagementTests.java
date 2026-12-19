@@ -401,8 +401,8 @@ public class GardenManagementTests {
 
         Plant carrot = bed.addPlant(Species.CARROT);
         String plantMessage = panel.applySelectedTool(bed, carrot);
-        check(plantMessage.contains("Carrot is watered (Bed 1). Soil moisture is now"),
-            "watering a plant reports its name, bed and updated moisture");
+        check(plantMessage.contains("Watered Bed 1 (1 plant). Soil moisture is now"),
+            "watering a plant reports the whole bed, because the whole bed is watered");
         bed.removePlant(carrot);
 
         panel.selectTool(panel.getTool(FertilizerTool.class));
