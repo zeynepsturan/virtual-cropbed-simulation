@@ -95,6 +95,7 @@ public final class Config {
     public static final double SOIL_MOISTURE_CLOUDY = -0.04;
     public static final double SOIL_MOISTURE_RAINY = 0.20;
     public static final double SOIL_MOISTURE_HEAT_WAVE_EXTRA = -0.05;
+    public static final double SOIL_MOISTURE_EXTREME_HEAT_EXTRA = -0.10;
 
     public static final double WATERING_SOIL_MOISTURE = 0.30;
     public static final double WATERING_PLANT_HYDRATION = 0.20;
@@ -113,6 +114,8 @@ public final class Config {
     public static final double HEALTH_LOSS_PER_PEST_FACTOR = 0.10;   // severity * 0.10
     public static final double HEALTH_LOSS_HEAT_WAVE_LEAFY = 0.05;
     public static final double HEALTH_LOSS_COLD_SNAP_FRUITING = 0.05;
+    /** Daily health loss of every plant during EXTREME_HEAT or FROST. */
+    public static final double HEALTH_LOSS_EXTREME_TEMPERATURE = 0.10;
     public static final double HEALTH_RECOVERY = 0.02;
 
     public static final double PEST_APPEARANCE_PROBABILITY = 0.03;
@@ -123,10 +126,12 @@ public final class Config {
     public static final double[] TEMPERATURE_RANGE_SUNNY = {22, 32};
     public static final double[] TEMPERATURE_RANGE_CLOUDY = {16, 24};
     public static final double[] TEMPERATURE_RANGE_RAINY = {12, 20};
-    public static final double TEMPERATURE_OFFSET_MIN = -10;
-    public static final double TEMPERATURE_OFFSET_MAX = 10;
+    public static final double TEMPERATURE_OFFSET_MIN = -15;
+    public static final double TEMPERATURE_OFFSET_MAX = 15;
     public static final double HEAT_WAVE_THRESHOLD = 35;
     public static final double COLD_SNAP_THRESHOLD = 5;
+    public static final double EXTREME_HEAT_THRESHOLD = 40;
+    public static final double FROST_THRESHOLD = 0;
 
     public static final int SECONDS_PER_DAY_1X = 4;
     public static final int SECONDS_PER_DAY_2X = 2;

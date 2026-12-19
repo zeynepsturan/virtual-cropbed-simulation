@@ -98,7 +98,8 @@ public class WeatherSettingsDialog extends VBox {
         tempOffsetField.setStyle("-fx-background-color: " + SURFACE + "; -fx-text-fill: " + TEXT + "; "
             + "-fx-border-color: " + BORDER + "; -fx-border-radius: 6px; -fx-background-radius: 6px; -fx-alignment: center;");
 
-        Label rangeLabel = new Label("allowed range -10 °C ... +10 °C");
+        Label rangeLabel = new Label(String.format(java.util.Locale.ROOT, "allowed range %+.0f °C ... %+.0f °C",
+            vrscb.model.Config.TEMPERATURE_OFFSET_MIN, vrscb.model.Config.TEMPERATURE_OFFSET_MAX));
         rangeLabel.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 11px;");
 
         HBox tempBox = new HBox(10, tempLabel, tempOffsetField, rangeLabel);

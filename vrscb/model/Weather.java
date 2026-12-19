@@ -35,10 +35,16 @@ public final class Weather {
     }
 
     /**
-     * FR-32: HEAT_WAVE at or above the heat threshold, COLD_SNAP at or below the cold
-     * threshold, NORMAL otherwise (thresholds in Table 3-3).
+     * FR-32: EXTREME_HEAT at or above 40 °C, HEAT_WAVE at or above 35 °C, FROST at or below
+     * 0 °C, COLD_SNAP at or below 5 °C, NORMAL otherwise (thresholds in Table 3-3).
      */
     public static TemperatureState temperatureStateFor(double temperature) {
+        if (temperature >= Config.EXTREME_HEAT_THRESHOLD) {
+            return TemperatureState.EXTREME_HEAT;
+        }
+        if (temperature <= Config.FROST_THRESHOLD) {
+            return TemperatureState.FROST;
+        }
         if (temperature >= Config.HEAT_WAVE_THRESHOLD) {
             return TemperatureState.HEAT_WAVE;
         }
@@ -63,12 +69,14 @@ public final class Weather {
 
     /**
      * Daily change of soil moisture caused by this weather (FR-17, Table 3-3): the change of the
-     * sky condition plus the additional loss during a HEAT_WAVE. Can be negative.
+     * sky condition plus the additional loss during a HEAT_WAVE or EXTREME_HEAT. Can be negative.
      */
     public double getSoilMoistureChange() {
         double change = type.getSoilMoistureChange();
         if (temperatureState == TemperatureState.HEAT_WAVE) {
             change += Config.SOIL_MOISTURE_HEAT_WAVE_EXTRA;
+        } else if (temperatureState == TemperatureState.EXTREME_HEAT) {
+            change += Config.SOIL_MOISTURE_EXTREME_HEAT_EXTRA;
         }
         return change;
     }

@@ -9,6 +9,7 @@ public interface Leafy extends PlantCategory {
 
     @Override
     default double getTemperatureDamage(TemperatureState state) {
-        return state == TemperatureState.HEAT_WAVE ? Config.HEALTH_LOSS_HEAT_WAVE_LEAFY : 0.0;
+        return state == TemperatureState.HEAT_WAVE
+                ? Config.HEALTH_LOSS_HEAT_WAVE_LEAFY : PlantCategory.super.getTemperatureDamage(state);
     }
 }

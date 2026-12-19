@@ -31,10 +31,12 @@ public interface PlantCategory {
     }
 
     /**
-     * Daily health loss caused by the temperature state (FR-34). Most categories are not
-     * affected; Leafy (heat wave) and Fruiting (cold snap) override this.
+     * Daily health loss caused by the temperature state (FR-34). EXTREME_HEAT and FROST harm
+     * every plant. A HEAT_WAVE harms only Leafy plants and a COLD_SNAP only Fruiting plants;
+     * those two categories override this.
      */
     default double getTemperatureDamage(TemperatureState state) {
-        return 0.0;
+        return state == TemperatureState.EXTREME_HEAT || state == TemperatureState.FROST
+                ? Config.HEALTH_LOSS_EXTREME_TEMPERATURE : 0.0;
     }
 }

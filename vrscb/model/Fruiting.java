@@ -9,6 +9,7 @@ public interface Fruiting extends PlantCategory {
 
     @Override
     default double getTemperatureDamage(TemperatureState state) {
-        return state == TemperatureState.COLD_SNAP ? Config.HEALTH_LOSS_COLD_SNAP_FRUITING : 0.0;
+        return state == TemperatureState.COLD_SNAP
+                ? Config.HEALTH_LOSS_COLD_SNAP_FRUITING : PlantCategory.super.getTemperatureDamage(state);
     }
 }

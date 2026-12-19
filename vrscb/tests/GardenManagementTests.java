@@ -156,13 +156,13 @@ public class GardenManagementTests {
         panel.setWeather(10, 20, 70, 3);
         check(rejected(() -> panel.setWeather(-1, 50, 50, 0)), "negative percentage is rejected (FR-30)");
         check(rejected(() -> panel.setWeather(101, 0, 0, 0)), "percentage above 100 is rejected (FR-30)");
-        check(rejected(() -> panel.setWeather(10, 10, 10, 11)), "offset +11 is rejected (FR-30)");
-        check(rejected(() -> panel.setWeather(10, 10, 10, -10.5)), "offset -10.5 is rejected (FR-30)");
+        check(rejected(() -> panel.setWeather(10, 10, 10, 16)), "offset +16 is rejected (FR-30)");
+        check(rejected(() -> panel.setWeather(10, 10, 10, -15.5)), "offset -15.5 is rejected (FR-30)");
         check(near(panel.getPercentage(WeatherType.RAINY), 70) && near(panel.getTemperatureOffset(), 3),
             "rejected settings change nothing (NFR-5)");
-        panel.setWeather(10, 10, 10, 10);
-        panel.setWeather(10, 10, 10, -10);
-        check(near(panel.getTemperatureOffset(), -10), "offsets -10 and +10 are allowed");
+        panel.setWeather(10, 10, 10, 15);
+        panel.setWeather(10, 10, 10, -15);
+        check(near(panel.getTemperatureOffset(), -15), "offsets -15 and +15 are allowed");
         check(near(ControlPanel.parseTemperatureOffset("+4"), 4), "+4 is parsed");
         check(near(ControlPanel.parseTemperatureOffset("-2.5 °C"), -2.5), "-2.5 °C is parsed");
         check(rejected(() -> ControlPanel.parseTemperatureOffset("warm")), "text offset is rejected (NFR-4)");
@@ -225,6 +225,45 @@ public class GardenManagementTests {
         check(Weather.temperatureStateFor(34.9) == TemperatureState.NORMAL, "34.9 °C is normal");
         check(Weather.temperatureStateFor(5) == TemperatureState.COLD_SNAP, "5 °C is a cold snap");
         check(Weather.temperatureStateFor(5.1) == TemperatureState.NORMAL, "5.1 °C is normal");
+        check(Weather.temperatureStateFor(39.9) == TemperatureState.HEAT_WAVE, "39.9 °C is a heat wave");
+        check(Weather.temperatureStateFor(40) == TemperatureState.EXTREME_HEAT, "40 °C is extreme heat");
+        check(Weather.temperatureStateFor(0.1) == TemperatureState.COLD_SNAP, "0.1 °C is a cold snap");
+        check(Weather.temperatureStateFor(0) == TemperatureState.FROST, "0 °C is frost");
+
+        panel.setWeather(100, 0, 0, 15);
+        boolean extremeSeen = false;
+        for (int i = 0; i < 2000; i++) {
+            extremeSeen |= yard.getWeatherManager().generateWeather().getTemperatureState() == TemperatureState.EXTREME_HEAT;
+        }
+        check(extremeSeen, "extreme heat can happen with sunny days and +15 °C");
+        panel.setWeather(0, 0, 100, -15);
+        boolean frostSeen = false;
+        for (int i = 0; i < 2000; i++) {
+            frostSeen |= yard.getWeatherManager().generateWeather().getTemperatureState() == TemperatureState.FROST;
+        }
+        check(frostSeen, "frost can happen with rainy days and -15 °C");
+    }
+
+    /** FR-34: which plants lose health in which temperature state. */
+    static void testTemperatureDamage() {
+        Backyard yard = backyard();
+        RaisedBed bed = yard.addBed(3);
+        Plant lettuce = bed.addPlant(Species.LETTUCE);
+        Plant tomato = bed.addPlant(Species.TOMATO);
+        Plant carrot = bed.addPlant(Species.CARROT);
+        double loss = Config.HEALTH_LOSS_EXTREME_TEMPERATURE;
+        check(near(lettuce.getTemperatureDamage(TemperatureState.HEAT_WAVE), Config.HEALTH_LOSS_HEAT_WAVE_LEAFY)
+                && near(tomato.getTemperatureDamage(TemperatureState.HEAT_WAVE), 0)
+                && near(carrot.getTemperatureDamage(TemperatureState.HEAT_WAVE), 0), "a heat wave harms only leafy plants");
+        check(near(tomato.getTemperatureDamage(TemperatureState.COLD_SNAP), Config.HEALTH_LOSS_COLD_SNAP_FRUITING)
+                && near(lettuce.getTemperatureDamage(TemperatureState.COLD_SNAP), 0), "a cold snap harms only fruiting plants");
+        for (Plant p : bed.getPlants()) {
+            check(near(p.getTemperatureDamage(TemperatureState.EXTREME_HEAT), loss)
+                    && near(p.getTemperatureDamage(TemperatureState.FROST), loss), p.getName() + " is harmed by extreme heat and frost");
+            check(near(p.getTemperatureDamage(TemperatureState.NORMAL), 0), p.getName() + " is not harmed on a normal day");
+        }
+        check(near(new Weather(WeatherType.SUNNY, 42).getSoilMoistureChange(),
+                Config.SOIL_MOISTURE_SUNNY + Config.SOIL_MOISTURE_EXTREME_HEAT_EXTRA), "extreme heat dries the soil faster");
     }
 
     // ------------------------------------------------------------------
@@ -483,6 +522,7 @@ public class GardenManagementTests {
         testWeatherDistribution();
         testWeatherTypeWithZeroPercentNeverHappens();
         testTemperatureRangesAndStates();
+        testTemperatureDamage();
 
         testClockRunsAtTheSelectedSpeed();
         testClockIgnoresBadTimeValues();
