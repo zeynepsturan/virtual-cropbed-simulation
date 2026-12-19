@@ -87,7 +87,7 @@ public class HarvestHistoryView extends BorderPane {
         );
 
         TableColumn<HarvestRecord, Integer> colId = new TableColumn<>("#");
-        colId.setCellValueFactory(cell -> new SimpleObjectProperty<>(records.indexOf(cell.getValue()) + 1));
+        colId.setCellValueFactory(cell -> new SimpleObjectProperty<>(numberOf(cell.getValue())));
         colId.setMinWidth(58);
         colId.setPrefWidth(58);
         colId.setStyle("-fx-alignment: CENTER;");
@@ -152,7 +152,7 @@ public class HarvestHistoryView extends BorderPane {
                     setText(null);
                     setStyle("");
                 } else {
-                    setText(String.format("%.2f", item));
+                    setText(String.format(Locale.ROOT, "%.2f", item));
                     setStyle("-fx-alignment: CENTER; -fx-font-weight: bold;");
                 }
             }
@@ -171,7 +171,7 @@ public class HarvestHistoryView extends BorderPane {
                     setText(null);
                     setStyle("");
                 } else {
-                    setText(String.format("%.2f", item));
+                    setText(String.format(Locale.ROOT, "%.2f", item));
                     setStyle("-fx-alignment: CENTER; -fx-font-weight: bold;");
                 }
             }
@@ -194,7 +194,7 @@ public class HarvestHistoryView extends BorderPane {
                     setText(null);
                     setStyle("");
                 } else {
-                    setText(String.format("%.1f %%", item));
+                    setText(String.format(Locale.ROOT, "%.1f %%", item));
                     if (item >= 100.0) {
                         setStyle("-fx-text-fill: " + LIME + "; -fx-font-weight: bold; -fx-alignment: CENTER;");
                     } else {
@@ -257,6 +257,19 @@ public class HarvestHistoryView extends BorderPane {
         });
     }
 
+    /**
+     * The number of the record in the history, starting at 1. Two harvests can have the same values
+     * (a record is compared by its values), so the record itself is searched, not an equal one.
+     */
+    private int numberOf(HarvestRecord record) {
+        for (int i = 0; i < records.size(); i++) {
+            if (records.get(i) == record) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
     /** Shows the records of the model, oldest first, and their total (FR-52). */
     public void setRecords(List<HarvestRecord> history) {
         records.setAll(history);
@@ -264,7 +277,7 @@ public class HarvestHistoryView extends BorderPane {
         for (HarvestRecord record : history) {
             sum += record.yieldKg();
         }
-        totalYieldLabel.setText(String.format("Total actual yield: %.2f kg", sum));
+        totalYieldLabel.setText(String.format(Locale.ROOT, "Total actual yield: %.2f kg", sum));
     }
 
 }

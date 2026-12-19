@@ -32,14 +32,41 @@ repository.
 Open the repository folder and allow the Java extension to import the Maven project. The launch
 configuration `MainApp` in `.vscode/launch.json` starts the program.
 
+If the program stops with "JavaFX runtime components are missing", download the JavaFX SDK
+(version 17 or later) from https://gluonhq.com/products/javafx/ and add this line to the `MainApp`
+configuration, with the path of your SDK. Do not commit this change, the path is different on
+every computer.
+
+```
+"vmArgs": "--module-path \"C:\\javafx-sdk-21.0.9\\lib\" --add-modules javafx.controls,javafx.fxml"
+```
+
+If it says "Main class ... isn't unique in the workspace", run **Java: Clean Java Language Server
+Workspace** from the command palette (Ctrl+Shift+P) and choose **Reload and delete**.
+
 ## Tests
 
-The tests are plain Java programs, JUnit is not needed. Run them in the root folder:
+The tests are plain Java programs, JUnit is not needed. Compile them in the root folder:
 
 ```
 mvn test
+```
+
+Then run them. `GardenManagementTests` also tests saving, so it needs the Gson library that Maven
+has downloaded. On Windows (PowerShell):
+
+```
 java -cp target/classes vrscb.tests.PlantTests
 java -cp target/classes vrscb.tests.GardenIntegrationTests
+java -cp "target/classes;$env:USERPROFILE/.m2/repository/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar" vrscb.tests.GardenManagementTests
+```
+
+On macOS and Linux:
+
+```
+java -cp target/classes vrscb.tests.PlantTests
+java -cp target/classes vrscb.tests.GardenIntegrationTests
+java -cp "target/classes:$HOME/.m2/repository/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar" vrscb.tests.GardenManagementTests
 ```
 
 Each program prints `Passed: N  Failed: 0` when everything is fine.
