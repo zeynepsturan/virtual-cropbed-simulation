@@ -67,6 +67,11 @@ public class SoilModule implements SoilReader, TimeObserver, WeatherObserver {
             return;
         }
         moisture = clamp(moisture + todaysWeather.getSoilMoistureChange());
+        // A raised bed drains well: very wet soil loses water, but not below the drainage limit.
+        // So long rain does not drown the plants; only too much watering by the Gardener does.
+        if (moisture > Config.SOIL_DRAINAGE_LIMIT) {
+            moisture = Math.max(Config.SOIL_DRAINAGE_LIMIT, moisture - Config.SOIL_DRAINAGE_PER_DAY);
+        }
     }
 
     // ------------------------------------------------------------------

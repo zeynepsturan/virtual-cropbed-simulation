@@ -96,6 +96,9 @@ public final class Config {
     public static final double SOIL_MOISTURE_RAINY = 0.20;
     public static final double SOIL_MOISTURE_HEAT_WAVE_EXTRA = -0.05;
     public static final double SOIL_MOISTURE_EXTREME_HEAT_EXTRA = -0.10;
+    /** A raised bed drains: above this moisture the soil loses some water every day. */
+    public static final double SOIL_DRAINAGE_LIMIT = 0.80;
+    public static final double SOIL_DRAINAGE_PER_DAY = 0.10;
 
     public static final double WATERING_SOIL_MOISTURE = 0.30;
     public static final double WATERING_PLANT_HYDRATION = 0.20;

@@ -186,6 +186,35 @@ public class GardenIntegrationTests {
         check(near(poor.getSoil().getQuality(), before), "a DEAD plant does not use the soil");
     }
 
+    static void testRaisedBedDrains() {
+        Backyard yard = new Backyard("Rain", new NoPestRandom());
+        yard.getControlPanel().setWeather(0, 0, 100, 0);
+        RaisedBed bed = yard.addBed(2);
+        bed.getSoil().till();
+        Plant lettuce = bed.addPlant(Species.LETTUCE);
+        boolean waterlogged = false;
+        for (int day = 0; day < 30; day++) {
+            yard.getClock().advanceOneDay();
+            waterlogged |= lettuce.getHydration() > Config.HYDRATION_WATERLOGGED_LIMIT;
+        }
+        check(near(bed.getSoil().getMoisture(), 0.90), "after many rainy days the bed drains to 0.90: "
+                + bed.getSoil().getMoisture());
+        check(!waterlogged && near(lettuce.getHealth(), 1.0), "a month of rain does not drown a plant in a raised bed");
+
+        RaisedBed wet = yard.addBed(1);
+        wet.getSoil().till();
+        Plant basil = wet.addPlant(Species.BASIL);
+        ControlPanel panel = yard.getControlPanel();
+        panel.selectTool(panel.getTool(WateringCan.class));
+        for (int day = 0; day < 10; day++) {
+            panel.applySelectedTool(wet);
+            panel.applySelectedTool(wet);
+            yard.getClock().advanceOneDay();
+        }
+        check(basil.getHydration() > Config.HYDRATION_WATERLOGGED_LIMIT && basil.getHealth() < 1.0,
+                "too much watering by the Gardener still makes a plant waterlogged");
+    }
+
     static void testThousandDays() {
         Backyard yard = new Backyard("Long", new Random(42));
         for (int i = 0; i < 10; i++) {
@@ -223,6 +252,7 @@ public class GardenIntegrationTests {
         testPestControlTool();
         testRemoveBedAndReset();
         testPlantsUseTheSoil();
+        testRaisedBedDrains();
         testThousandDays();
         System.out.println("Passed: " + passed + "  Failed: " + failed);
         if (failed > 0) System.exit(1);
