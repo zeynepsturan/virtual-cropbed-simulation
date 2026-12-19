@@ -38,6 +38,7 @@ public class GardenIntegrationTests {
     static void testDayPasses() {
         Backyard yard = cloudyBackyard();
         RaisedBed bed = yard.addBed(3);
+        bed.getSoil().till();                 // 0.50 + 0.25: enough for a root crop (need 0.60)
         Plant plant = bed.addPlant(Species.RADISH);
         check(plant.getGrowthStage() == GrowthStage.SEED && plant.getAge() == 0, "new plant is SEED with age 0");
         yard.getClock().advanceOneDay();
@@ -45,6 +46,8 @@ public class GardenIntegrationTests {
         check(near(bed.getSoil().getMoisture(), 0.46), "soil moisture 0.46 after a cloudy day");
         check(near(plant.getHydration(), 0.48), "plant hydration uses the updated soil moisture (FR-17)");
         check(plant.getHealth() == 1.0, "health stays 1.0");
+        check(near(bed.getSoil().getQuality(), 0.75 - Config.PLANT_DAILY_SOIL_USE),
+                "the living plant used soil quality during the day");
     }
 
     static void testHarvestWithTool() {
@@ -147,9 +150,40 @@ public class GardenIntegrationTests {
         yard.reset();
         check(yard.getClock().getDay() == 0 && yard.getClock().getState() == SimulationState.PAUSED, "reset: day 0, PAUSED");
         check(bed2.getPlantCount() == 0 && yard.getBedCount() == 1, "reset: plants removed, beds kept (FR-41)");
-        check(near(bed2.getSoil().getMoisture(), 0.5) && near(bed2.getSoil().getQuality(), 0.7), "reset: initial soil values");
+        check(near(bed2.getSoil().getMoisture(), 0.5) && near(bed2.getSoil().getQuality(), Config.INITIAL_SOIL_QUALITY), "reset: initial soil values");
         yard.getClock().advanceOneDay();
         check(plant.getAge() == 3, "a removed plant is no longer updated");
+    }
+
+    static void testPlantsUseTheSoil() {
+        Backyard yard = cloudyBackyard();
+        RaisedBed bed = yard.addBed(4);
+        check(near(bed.getSoil().getQuality(), 0.50), "a new bed starts with soil quality 0.50 (Table 3-3)");
+        yard.getClock().advanceOneDay();
+        check(near(bed.getSoil().getQuality(), 0.50), "an empty bed keeps its soil quality");
+
+        bed.getSoil().till();
+        bed.addPlant(Species.TOMATO);
+        bed.addPlant(Species.PEPPER);
+        bed.addPlant(Species.BEAN);
+        yard.getClock().advanceOneDay();
+        check(near(bed.getSoil().getQuality(), 0.75 - 3 * Config.PLANT_DAILY_SOIL_USE),
+                "every living plant uses 0.003 soil quality per day");
+
+        RaisedBed poor = yard.addBed(1);
+        Plant pepper = poor.addPlant(Species.PEPPER);
+        yard.getClock().advanceOneDay();
+        check(pepper.isSoilInsufficient() && pepper.getHealth() < 1.0,
+                "a fruiting plant in a new bed that was not tilled is in unsuitable soil and loses health (FR-22)");
+
+        // Without water the pepper dries out and dies; after that it does not use the soil any more.
+        for (int day = 0; day < 300 && !pepper.isDead(); day++) {
+            yard.getClock().advanceOneDay();
+        }
+        check(pepper.isDead(), "the pepper died without water");
+        double before = poor.getSoil().getQuality();
+        yard.getClock().advanceOneDay();
+        check(near(poor.getSoil().getQuality(), before), "a DEAD plant does not use the soil");
     }
 
     static void testThousandDays() {
@@ -188,6 +222,7 @@ public class GardenIntegrationTests {
         testDeathIsReported();
         testPestControlTool();
         testRemoveBedAndReset();
+        testPlantsUseTheSoil();
         testThousandDays();
         System.out.println("Passed: " + passed + "  Failed: " + failed);
         if (failed > 0) System.exit(1);

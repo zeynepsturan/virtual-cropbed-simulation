@@ -83,7 +83,7 @@ public final class Config {
     // ------------------------------------------------------------------
 
     public static final double INITIAL_SOIL_MOISTURE = 0.50;
-    public static final double INITIAL_SOIL_QUALITY = 0.70;
+    public static final double INITIAL_SOIL_QUALITY = 0.50;
     public static final double INITIAL_PLANT_HEALTH = 1.00;
     public static final double INITIAL_PLANT_HYDRATION = 0.50;
 
@@ -101,6 +101,8 @@ public final class Config {
     public static final double FERTILIZER_SOIL_QUALITY = 0.10;
     public static final double TILLER_SOIL_QUALITY = 0.25;
     public static final double HARVEST_SOIL_DEPLETION = 0.05;
+    /** Soil quality that every living plant takes from its bed each day. */
+    public static final double PLANT_DAILY_SOIL_USE = 0.003;
 
     public static final double HYDRATION_DRY_LIMIT = 0.30;
     public static final double HYDRATION_WATERLOGGED_LIMIT = 0.90;

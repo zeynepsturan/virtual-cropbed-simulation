@@ -411,11 +411,13 @@ public class GardenManagementTests {
         check(fertilizerMessage.contains("Cabbage's bed (Bed 1) was fertilized"),
             "fertilizing a selected plant identifies the plant and its bed");
         bed.removePlant(cabbage);
-        check(near(soil.getQuality(), 0.80), "fertilizer adds 0.10 quality (FR-19)");
+        check(near(soil.getQuality(), 0.60), "fertilizer adds 0.10 quality (FR-19)");
 
         panel.selectTool(panel.getTool(SoilTiller.class));
         panel.applySelectedTool(bed);
-        check(near(soil.getQuality(), 1.0), "the tiller adds 0.25 quality, at most 1 (FR-20)");
+        check(near(soil.getQuality(), 0.85), "the tiller adds 0.25 quality (FR-20)");
+        panel.applySelectedTool(bed);
+        check(near(soil.getQuality(), 1.0), "soil quality does not go above 1 (FR-20)");
     }
 
     static void testTillerNeedsAnEmptyBed() {

@@ -42,7 +42,7 @@ public class RaisedBed {
         this.id = id;
         this.capacity = capacity;
         this.backyard = backyard;
-        this.soil = new SoilModule();
+        this.soil = new SoilModule(this::getLivingPlantCount);
         backyard.getClock().register(soil);
         backyard.getWeatherManager().register(soil);
     }
@@ -242,6 +242,17 @@ public class RaisedBed {
 
     public boolean contains(Plant plant) {
         return getSlotOf(plant) >= 0;
+    }
+
+    /** Plants that are not DEAD; they use the soil quality every day. */
+    public int getLivingPlantCount() {
+        int count = 0;
+        for (int slot = 0; slot < capacity; slot++) {
+            if (slots[slot] != null && !slots[slot].isDead()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     public int getPlantCount() {
