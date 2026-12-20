@@ -1,0 +1,59 @@
+@startuml weather
+!include style.inc
+skinparam stereotypeFontSize 10
+
+class WeatherManager {
+  -settings: WeatherSettings
+  -random: Random
+  -currentWeather: Weather
+  -observers: List<WeatherObserver>
+  +generateWeather(): Weather
+  +getCurrentWeather(): Weather
+  +register(o: WeatherObserver): boolean
+  +unregister(o: WeatherObserver): boolean
+  -chooseType(): WeatherType
+}
+class Weather {
+  -type: WeatherType
+  -temperature: double
+  -temperatureState: TemperatureState
+  {static} +temperatureStateFor(t: double): TemperatureState
+  +getType(): WeatherType
+  +getTemperature(): double
+  +getTemperatureState(): TemperatureState
+  +getSoilMoistureChange(): double
+}
+interface WeatherSettings <<interface>> {
+  +getPercentage(t: WeatherType): double
+  +getTemperatureOffset(): double
+}
+interface WeatherObserver <<interface>> {
+  +weatherChanged(w: Weather)
+}
+enum WeatherType <<enumeration>> {
+  SUNNY: 22 to 32 °C, moisture −0.08
+  CLOUDY: 16 to 24 °C, moisture −0.04
+  RAINY: 12 to 20 °C, moisture +0.20
+  --
+  +randomBaseTemperature(r: Random): double
+}
+enum TemperatureState <<enumeration>> {
+  NORMAL
+  HEAT_WAVE: 35 °C or more
+  COLD_SNAP: 5 °C or less
+  EXTREME_HEAT: 40 °C or more
+  FROST: 0 °C or less
+}
+class ControlPanel <<Gardening Tools>> #E6E6E6
+class SoilModule <<Garden>> #E6E6E6
+abstract class Plant <<Plant and Pest>> #E6E6E6
+
+WeatherManager --> "1" WeatherSettings : reads
+WeatherManager --> "0..1" Weather : current
+WeatherManager --> "*" WeatherObserver : notifies
+Weather ..> WeatherType
+Weather ..> TemperatureState
+ControlPanel ..|> WeatherSettings
+SoilModule ..|> WeatherObserver
+Plant ..|> WeatherObserver
+@enduml

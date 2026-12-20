@@ -1,0 +1,57 @@
+@startuml tools
+!include style.inc
+skinparam stereotypeFontSize 10
+left to right direction
+
+interface GardenTool <<interface>> {
+  +getName(): String
+  +needsPlant(): boolean
+  +use(bed: RaisedBed, p: Plant): String
+}
+class WateringCan {
+  FR-18: soil +0.30, every living plant +0.20 hydration
+}
+class FertilizerTool {
+  FR-19: soil quality +0.10
+}
+class SoilTiller {
+  FR-20/21: quality +0.25, empty bed only
+}
+class PestControlTool {
+  FR-26/27: pest severity −0.50
+}
+class HarvestingTool {
+  FR-45 to FR-49: needsPlant() = true
+}
+class ControlPanel {
+  -percentages: Map<WeatherType, Double>
+  -temperatureOffset: double
+  -tools: List<GardenTool>
+  -selectedTool: GardenTool
+  +setWeather(sunny, cloudy, rainy: double, offset: double)
+  {static} +parseTemperatureOffset(text: String): double
+  +getPercentage(t: WeatherType): double
+  +getTemperatureOffset(): double
+  +getTools(): List<GardenTool>
+  +addTool(t: GardenTool): boolean
+  +selectTool(t: GardenTool)
+  +getSelectedTool(): GardenTool
+  +applySelectedTool(bed: RaisedBed): String
+  +applySelectedTool(bed: RaisedBed, p: Plant): String
+  {static} ~normalize(values: Map): Map
+}
+class RaisedBed <<Garden>> #E6E6E6
+interface WeatherSettings <<Weather>> #E6E6E6
+class GardenException <<Garden>> #E6E6E6
+
+WateringCan ..|> GardenTool
+FertilizerTool ..|> GardenTool
+SoilTiller ..|> GardenTool
+PestControlTool ..|> GardenTool
+HarvestingTool ..|> GardenTool
+ControlPanel "1" *-- "5..*" GardenTool : tools
+ControlPanel --> "0..1" GardenTool : selected
+ControlPanel ..|> WeatherSettings
+ControlPanel ..> GardenException : throws
+GardenTool ..> RaisedBed : acts on
+@enduml

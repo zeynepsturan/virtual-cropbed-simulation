@@ -179,7 +179,7 @@ Plant ..> PlantException : throws
 PlantException --|> RuntimeException
 PlantFactory ..> Plant : creates
 RaisedBed ..> PlantFactory : uses
-Backyard ..|> PlantListener
+Backyard ..> PlantListener : plantDied() is the listener\nof each plant; forwards to the GUI
 
 Aphid --|> Pest
 Caterpillar --|> Pest

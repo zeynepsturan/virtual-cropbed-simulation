@@ -1,0 +1,91 @@
+@startuml garden
+!include style.inc
+skinparam stereotypeFontSize 10
+left to right direction
+
+class Backyard {
+  -name: String
+  -random: Random
+  -beds: List<RaisedBed>
+  -harvestHistory: List<HarvestRecord>
+  -plantListener: PlantListener
+  +addBed(capacity: int): RaisedBed
+  +removeBed(bed: RaisedBed): boolean
+  +getBeds(): List<RaisedBed>
+  +getBed(id: int): RaisedBed
+  +findBedOf(p: Plant): RaisedBed
+  +addHarvestRecord(r: HarvestRecord)
+  +getHarvestHistory(): List<HarvestRecord>
+  +getTotalYieldKg(): double
+  +reset()
+  +createNewBackyard()
+  +snapshot(): GameState
+  {static} +restore(s: GameState): Backyard
+  +setPlantListener(l: PlantListener)
+  ~plantDied(p: Plant)
+}
+class RaisedBed {
+  -id: int
+  -capacity: int
+  -slots: Plant[10]
+  -soil: SoilModule
+  -removed: boolean
+  {static} +parseCapacity(text: String): int
+  +addPlant(s: Species): Plant
+  +addPlant(s: Species, slot: int): Plant
+  +removePlant(p: Plant): boolean
+  +setCapacity(c: int)
+  +getPlants(): List<Plant>
+  +getPlantAt(slot: int): Plant
+  +getLivingPlantCount(): int
+  +isFull(): boolean
+  +isEmpty(): boolean
+  +hasPests(): boolean
+}
+class SoilModule {
+  -moisture: double
+  -quality: double
+  -todaysWeather: Weather
+  -livingPlants: IntSupplier
+  +weatherChanged(w: Weather)
+  +dayPassed(day: int)
+  +water()
+  +fertilize()
+  +till()
+  +depleteAfterHarvest()
+  +reset()
+}
+interface SoilReader <<interface>> {
+  +getMoisture(): double
+  +getQuality(): double
+}
+class GardenException {
+  +GardenException(message: String)
+}
+interface TimeObserver <<Simulation Control>> #E6E6E6
+interface WeatherObserver <<Weather>> #E6E6E6
+class SimulationClock <<Simulation Control>> #E6E6E6
+class WeatherManager <<Weather>> #E6E6E6
+class ControlPanel <<Gardening Tools>> #E6E6E6
+abstract class Plant <<Plant and Pest>> #E6E6E6
+class HarvestRecord <<Plant and Pest>> #E6E6E6
+interface PlantListener <<Plant and Pest>> #E6E6E6
+class GameState <<Persistence>> #E6E6E6
+class RuntimeException <<Java>> #E6E6E6
+
+Backyard "1" *-- "0..10" RaisedBed
+Backyard "1" *-- "1" SimulationClock
+Backyard "1" *-- "1" WeatherManager
+Backyard "1" *-- "1" ControlPanel
+Backyard --> "*" HarvestRecord : history
+Backyard --> "0..1" PlantListener : GUI listener
+Backyard ..> GameState : snapshot / restore
+RaisedBed "1" *-- "1" SoilModule
+RaisedBed --> "0..10" Plant : slots
+RaisedBed ..> GardenException : throws
+SoilModule ..|> TimeObserver
+SoilModule ..|> WeatherObserver
+SoilModule ..|> SoilReader
+Plant --> "1" SoilReader : reads
+GardenException --|> RuntimeException
+@enduml
