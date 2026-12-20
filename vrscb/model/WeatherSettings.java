@@ -6,7 +6,7 @@ package vrscb.model;
  * interface and not on the ControlPanel itself.
  *
  * The ControlPanel is responsible for normalizing the percentages (FR-29) and for rejecting an
- * offset outside -10 °C to +10 °C (FR-30). The WeatherManager uses the values as they are.
+ * offset outside -15 °C to +15 °C (FR-30). The WeatherManager uses the values as they are.
  */
 public interface WeatherSettings {
 
