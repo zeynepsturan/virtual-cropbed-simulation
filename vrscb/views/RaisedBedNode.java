@@ -138,10 +138,19 @@ public class RaisedBedNode extends Group {
         getChildren().add(rect(0, frontY, t, t + face, pat(postFront, 0, frontY, t, t + face)));
         getChildren().add(rect(totalW - t, frontY, t, t + face, pat(postFront, totalW - t, frontY, t, t + face)));
 
-        // Clickable slots
+        // Clickable slots. With an odd capacity in two rows, the last cell is not a place for a
+        // plant: it is covered with wood and cannot be clicked.
         for (int i = 0; i < cols * rows; i++) {
             double cx = soilX + (i % cols) * cell;
             double cy = soilY + (i / cols) * cell;
+
+            if (i >= capacity) {
+                Rectangle block = rect(cx, cy, cell, cell, pat(backMid, cx, cy, cell, cell));
+                block.setStroke(Color.rgb(60, 35, 15, 0.6));
+                block.setStrokeType(javafx.scene.shape.StrokeType.INSIDE);
+                getChildren().add(block);
+                continue;
+            }
 
             Rectangle slot = new Rectangle(cx, cy, cell, cell);
             slot.setFill(Color.TRANSPARENT);
@@ -157,7 +166,7 @@ public class RaisedBedNode extends Group {
 
     /** Puts the picture of a plant in a slot and installs its tooltip. */
     public void setPlant(int slotIndex, Image plantImage, Tooltip tooltip) {
-        if (slotIndex < 0 || slotIndex >= cols * rows) return;
+        if (slotIndex < 0 || slotIndex >= capacity) return;
 
         removePlant(slotIndex);
 
@@ -325,7 +334,7 @@ public class RaisedBedNode extends Group {
     }
 
     public ImageView addPest(int slotIndex, PestType type) {
-        if (slotIndex < 0 || slotIndex >= cols * rows) {
+        if (slotIndex < 0 || slotIndex >= capacity) {
             throw new IllegalArgumentException("Invalid plant slot: " + slotIndex);
         }
         if (type == null) {
