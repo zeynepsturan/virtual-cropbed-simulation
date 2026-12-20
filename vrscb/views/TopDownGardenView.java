@@ -43,7 +43,11 @@ public class TopDownGardenView extends ScrollPane {
     private static final double WET_SOIL_MOISTURE = 0.60;
 
     private final Backyard backyard;
-    private final double tileSize = 60;
+    /** Size of one grass tile and one place of a bed; it grows with the window. */
+    private double tileSize = BASE_TILE;
+    private static final double BASE_TILE = 60, MAX_TILE = 110;
+    /** Size of the garden view in the default 1000 x 650 window, where a tile is 60 px. */
+    private static final double BASE_VIEW_WIDTH = 800, BASE_VIEW_HEIGHT = 470;
 
     private Image grassTileImage;
     private Image grassTuftImage;
@@ -255,6 +259,17 @@ public class TopDownGardenView extends ScrollPane {
     private void setViewSize(double width, double height) {
         viewWidth = width;
         viewHeight = height;
+        // A bigger (for example maximized) window shows bigger beds and plants, not only more grass.
+        double scale = Math.min(width / BASE_VIEW_WIDTH, height / BASE_VIEW_HEIGHT);
+        double newTile = Math.max(BASE_TILE, Math.min(MAX_TILE, Math.floor(BASE_TILE * scale)));
+        if (width > 0 && height > 0 && newTile != tileSize) {
+            tileSize = newTile;
+            for (BedView view : bedViews.values()) {
+                view.node.clearPests();
+            }
+            bedViews.clear();                       // the beds are drawn again in the new size
+            grassGrid.getChildren().clear();
+        }
         buildGrid();
     }
 
