@@ -138,19 +138,11 @@ public class RaisedBedNode extends Group {
         getChildren().add(rect(0, frontY, t, t + face, pat(postFront, 0, frontY, t, t + face)));
         getChildren().add(rect(totalW - t, frontY, t, t + face, pat(postFront, totalW - t, frontY, t, t + face)));
 
-        // Clickable slots. With an odd capacity in two rows, the last cell is not a place for a
-        // plant: it is covered with wood and cannot be clicked.
-        for (int i = 0; i < cols * rows; i++) {
-            double cx = soilX + (i % cols) * cell;
-            double cy = soilY + (i / cols) * cell;
-
-            if (i >= capacity) {
-                Rectangle block = rect(cx, cy, cell, cell, pat(backMid, cx, cy, cell, cell));
-                block.setStroke(Color.rgb(60, 35, 15, 0.6));
-                block.setStrokeType(javafx.scene.shape.StrokeType.INSIDE);
-                getChildren().add(block);
-                continue;
-            }
+        // Clickable slots. With an odd capacity in two rows the second row has one place less;
+        // its plants are shifted by half a place (staggered planting), so there is no empty cell.
+        for (int i = 0; i < capacity; i++) {
+            double cx = getSlotCenterX(i) - cell / 2;
+            double cy = getSlotCenterY(i) - cell / 2;
 
             Rectangle slot = new Rectangle(cx, cy, cell, cell);
             slot.setFill(Color.TRANSPARENT);
@@ -469,7 +461,10 @@ public class RaisedBedNode extends Group {
 
     public Group getPlantLayer() { return plantLayer; }
 
-    public double getSlotCenterX(int i) { return soilX + (i % cols) * cell + cell / 2; }
+    public double getSlotCenterX(int i) {
+        double shift = (i >= cols && capacity < cols * rows) ? cell / 2 : 0;   // staggered second row
+        return soilX + (i % cols) * cell + cell / 2 + shift;
+    }
     public double getSlotCenterY(int i) { return soilY + (i / cols) * cell + cell / 2; }
 
     public double getSoilOffsetX() { return soilX; }
