@@ -10,6 +10,12 @@ Team: Ayşe Feyza Serbest, Yağmur Gül, Zeynep Sude Turan.
 
 The requirements are in the RAD document in [`docs/`](docs/).
 
+## Demo
+
+[![Demo video of the Virtual Raised-Bed Crop Simulator](docs/VideoDemo_thumbnail.jpg)](docs/VideoDemo.mp4)
+
+Click the picture to watch the demo video (53 seconds): [`docs/VideoDemo.mp4`](docs/VideoDemo.mp4).
+
 ## Requirements
 
 - Java 17 or later (JDK)
