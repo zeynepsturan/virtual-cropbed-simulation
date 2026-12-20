@@ -1,3 +1,5 @@
+
+
 # Virtual Raised-Bed Crop Simulator
 
 A desktop simulation of a backyard with raised beds, written in Java with a JavaFX interface.
@@ -12,9 +14,11 @@ The requirements are in the RAD document in [`docs/`](docs/).
 
 ## Demo
 
-[![Demo video of the Virtual Raised-Bed Crop Simulator](docs/VideoDemo_thumbnail.jpg)](docs/VideoDemo.mp4)
 
-Click the picture to watch the demo video (53 seconds): [`docs/VideoDemo.mp4`](docs/VideoDemo.mp4).
+
+https://github.com/user-attachments/assets/f46529d6-f590-4e8b-90af-7aa20647f18f
+
+
 
 ## Requirements
 
