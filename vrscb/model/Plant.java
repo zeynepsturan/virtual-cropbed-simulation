@@ -149,6 +149,18 @@ public abstract class Plant implements TimeObserver, WeatherObserver, PlantCateg
         return problems;
     }
 
+    /**
+     * The coldest and the hottest temperature at which this plant loses health (FR-34), from the
+     * rules of its category: {coldLimit, hotLimit}. Between the two it is not harmed.
+     */
+    public double[] getHarmfulTemperatures() {
+        double cold = getTemperatureDamage(TemperatureState.COLD_SNAP) > 0
+                ? Config.COLD_SNAP_THRESHOLD : Config.FROST_THRESHOLD;
+        double hot = getTemperatureDamage(TemperatureState.HEAT_WAVE) > 0
+                ? Config.HEAT_WAVE_THRESHOLD : Config.EXTREME_HEAT_THRESHOLD;
+        return new double[] {cold, hot};
+    }
+
     private void updateHealth() {
         double loss = 0.0;
         if (hydration < Config.HYDRATION_DRY_LIMIT) {

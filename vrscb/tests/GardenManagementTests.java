@@ -285,6 +285,10 @@ public class GardenManagementTests {
                     && near(p.getTemperatureDamage(TemperatureState.FROST), loss), p.getName() + " is harmed by extreme heat and frost");
             check(near(p.getTemperatureDamage(TemperatureState.NORMAL), 0), p.getName() + " is not harmed on a normal day");
         }
+        check(java.util.Arrays.equals(lettuce.getHarmfulTemperatures(), new double[] {0, 35})
+                && java.util.Arrays.equals(tomato.getHarmfulTemperatures(), new double[] {5, 40})
+                && java.util.Arrays.equals(carrot.getHarmfulTemperatures(), new double[] {0, 40}),
+                "the harmful temperatures follow the category rules (lettuce 0/35, tomato 5/40, carrot 0/40)");
         check(near(new Weather(WeatherType.SUNNY, 42).getSoilMoistureChange(),
                 Config.SOIL_MOISTURE_SUNNY + Config.SOIL_MOISTURE_EXTREME_HEAT_EXTRA), "extreme heat dries the soil faster");
     }
