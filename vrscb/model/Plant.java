@@ -129,33 +129,43 @@ public abstract class Plant implements TimeObserver, WeatherObserver, PlantCateg
         }
     }
 
+    /**
+     * The conditions that take health from this plant now (FR-13), in words for the Gardener,
+     * for example "too dry" or "heat wave". Empty when the plant recovers health (FR-14).
+     * The daily health update uses the same rules, so the GUI always shows the real reason.
+     */
+    public List<String> getHealthProblems() {
+        List<String> problems = new ArrayList<>();
+        if (isDead()) {
+            return problems;
+        }
+        if (hydration < Config.HYDRATION_DRY_LIMIT) problems.add("too dry");
+        if (hydration > Config.HYDRATION_WATERLOGGED_LIMIT) problems.add("too wet");
+        if (isSoilInsufficient()) problems.add("soil too poor");
+        if (!pests.isEmpty()) problems.add("pests");
+        if (getTemperatureDamage(temperatureState) > 0) {                   // FR-34
+            problems.add(temperatureState.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '));
+        }
+        return problems;
+    }
+
     private void updateHealth() {
         double loss = 0.0;
-        boolean anyCondition = false;
-
         if (hydration < Config.HYDRATION_DRY_LIMIT) {
             loss += Config.HEALTH_LOSS_DRY;
-            anyCondition = true;
         }
         if (hydration > Config.HYDRATION_WATERLOGGED_LIMIT) {
             loss += Config.HEALTH_LOSS_WATERLOGGED;
-            anyCondition = true;
         }
         if (isSoilInsufficient()) {
             loss += Config.HEALTH_LOSS_POOR_SOIL;
-            anyCondition = true;
         }
         for (Pest pest : pests) {
             loss += pest.getSeverity() * Config.HEALTH_LOSS_PER_PEST_FACTOR;
-            anyCondition = true;
         }
-        double temperatureDamage = getTemperatureDamage(temperatureState);   // FR-34
-        if (temperatureDamage > 0) {
-            loss += temperatureDamage;
-            anyCondition = true;
-        }
+        loss += getTemperatureDamage(temperatureState);                     // FR-34
 
-        if (anyCondition) {
+        if (!getHealthProblems().isEmpty()) {
             health = clamp(health - loss);
         } else {
             health = clamp(health + Config.HEALTH_RECOVERY);                 // FR-14

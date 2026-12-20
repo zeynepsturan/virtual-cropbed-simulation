@@ -244,6 +244,29 @@ public class GardenManagementTests {
         check(frostSeen, "frost can happen with rainy days and -15 °C");
     }
 
+    /** FR-13, FR-14: the GUI shows why a plant loses health. */
+    static void testHealthProblems() {
+        Backyard yard = backyard();
+        yard.getControlPanel().setWeather(0, 100, 0, 0);
+        RaisedBed tilled = yard.addBed(1);
+        tilled.getSoil().till();
+        Plant bean = tilled.addPlant(Species.BEAN);
+        RaisedBed poor = yard.addBed(1);
+        Plant tomato = poor.addPlant(Species.TOMATO);
+        yard.getClock().advanceOneDay();
+        check(bean.getHealthProblems().isEmpty() && bean.getHealth() == 1.0, "a plant without problems has none: " + bean.getHealthProblems());
+        check(tomato.getHealthProblems().contains("soil too poor") && tomato.getHealth() < 1.0,
+                "a tomato in an untilled bed shows 'soil too poor': " + tomato.getHealthProblems());
+
+        yard.getControlPanel().setWeather(100, 0, 0, 15);
+        boolean extreme = false;
+        for (int day = 0; day < 20 && !extreme; day++) {
+            yard.getClock().advanceOneDay();
+            extreme = yard.getClock().getCurrentWeather().getTemperatureState() == TemperatureState.EXTREME_HEAT;
+        }
+        check(extreme && bean.getHealthProblems().contains("extreme heat"), "extreme heat is shown as a problem: " + bean.getHealthProblems());
+    }
+
     /** FR-34: which plants lose health in which temperature state. */
     static void testTemperatureDamage() {
         Backyard yard = backyard();
@@ -527,6 +550,7 @@ public class GardenManagementTests {
         testWeatherTypeWithZeroPercentNeverHappens();
         testTemperatureRangesAndStates();
         testTemperatureDamage();
+        testHealthProblems();
 
         testClockRunsAtTheSelectedSpeed();
         testClockIgnoresBadTimeValues();
