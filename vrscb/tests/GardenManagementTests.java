@@ -291,6 +291,10 @@ public class GardenManagementTests {
         clock.update(5.0); // finishes the day in progress
         int day = clock.getDay();
         check(clock.update(1.0) && clock.getDay() == day + 1, "a day takes 1 s at 4x");
+        clock.setSpeed(SimulationSpeed.X8);
+        clock.update(1.0); // finishes the day in progress
+        day = clock.getDay();
+        check(clock.update(0.5) && clock.getDay() == day + 1, "a day takes 0.5 s at 8x");
     }
 
     static void testClockIgnoresBadTimeValues() {
