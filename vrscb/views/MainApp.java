@@ -1,5 +1,10 @@
 package vrscb.views;
 
+import javafx.application.Platform;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Screen;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
@@ -71,7 +76,37 @@ public class MainApp extends Application {
                     primaryStage.close();
                 });
         });
+        installWindowSizeHelp(primaryStage, scene);
         primaryStage.show();
+    }
+
+    /**
+     * Some window systems (for example WSLg on Windows) ignore the maximize button of a JavaFX
+     * window. When the window is maximized but still small, it is moved and sized to the screen
+     * here. F11 switches full screen on and off.
+     */
+    private static void installWindowSizeHelp(Stage stage, Scene scene) {
+        stage.maximizedProperty().addListener((obs, wasMaximized, maximized) -> {
+            if (!maximized) return;
+            Platform.runLater(() -> {
+                Rectangle2D screen = Screen.getScreensForRectangle(stage.getX(), stage.getY(),
+                    Math.max(1, stage.getWidth()), Math.max(1, stage.getHeight()))
+                    .stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
+                if (stage.getWidth() < screen.getWidth() - 50 || stage.getHeight() < screen.getHeight() - 50) {
+                    stage.setX(screen.getMinX());
+                    stage.setY(screen.getMinY());
+                    stage.setWidth(screen.getWidth());
+                    stage.setHeight(screen.getHeight());
+                }
+            });
+        });
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.F11) {
+                stage.setFullScreen(!stage.isFullScreen());
+                event.consume();
+            }
+        });
+        stage.setFullScreenExitHint("Press F11 or Esc to leave full screen.");
     }
 
     @Override
