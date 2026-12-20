@@ -1,0 +1,43 @@
+@startuml deployment
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #000000
+skinparam nodeBackgroundColor #FFFFFF
+skinparam nodeBorderColor #000000
+skinparam artifactBackgroundColor #FFFFFF
+skinparam artifactBorderColor #000000
+skinparam componentBackgroundColor #FFFFFF
+skinparam componentBorderColor #000000
+skinparam databaseBackgroundColor #FFFFFF
+skinparam folderBackgroundColor #FFFFFF
+skinparam stereotypeFontSize 10
+
+actor Gardener
+node "Gardener's computer" <<device>> {
+  node "Windows, macOS or Linux" <<operating system>> {
+    node "Java Virtual Machine (Java 17 or later)" <<execution environment>> {
+      artifact "virtual-cropbed-simulation\n(vrscb classes)" as app {
+        component "GUI\n(vrscb.views)" as gui
+        component "Simulation core\n(vrscb.model: Simulation Control,\nWeather, Garden, Gardening Tools,\nPlant and Pest)" as core
+        component "Persistence\n(SaveManager, GameState)" as pers
+      }
+      artifact "JavaFX 17\n(javafx-controls, javafx-fxml)" as fx
+      artifact "Gson 2.11.0" as gson
+      artifact "assets/*.png\n(plant, tool and bed images)" as assets
+    }
+    folder "user.home/.raisedbed" as dir {
+      artifact "save.json" as save
+    }
+  }
+}
+
+Gardener --> gui : mouse and keyboard
+gui ..> core
+gui ..> pers
+pers ..> core
+gui ..> fx
+gui ..> assets
+pers ..> gson
+pers ..> save : <<read/write>>
+@enduml

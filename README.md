@@ -89,7 +89,8 @@ Each program prints `Passed: N  Failed: 0` when everything is fine.
 ## Project structure
 
 ```
-docs/            RAD document
+docs/            RAD and SDD documents
+docs/sdd_diagrams/  PlantUML sources of the SDD diagrams
 vrscb/model/     simulation: backyard, raised beds, soil, clock, weather, tools, plants, pests
 vrscb/views/     JavaFX user interface
 vrscb/tests/     tests

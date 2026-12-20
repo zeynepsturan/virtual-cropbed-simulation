@@ -1,0 +1,99 @@
+@startuml gui
+!include style.inc
+skinparam stereotypeFontSize 10
+left to right direction
+
+class MainApp {
+  +start(stage: Stage)
+  +stop()
+}
+class MainScreenView {
+  -activeToolName: String
+  -diedPlants: List<Plant>
+  -simulationLoop: AnimationTimer
+  +MainScreenView(b: Backyard, hasSave: boolean, warning: String)
+  +getRoot(): Parent
+  +showExitConfirmation(save: Runnable, exit: Runnable)
+  +pauseAndSaveForExit(): boolean
+  +stopSimulationLoop()
+  -applySelectedTool(bed: RaisedBed, p: Plant)
+  -refreshSimulationInfo()
+  -refreshGarden()
+  -announceDeaths()
+  -saveSnapshot(): boolean
+}
+class WelcomeScreenView {
+  +showNotice(message: String)
+}
+class TopDownGardenView {
+  +refresh()
+  +setRainy(rainy: boolean)
+  +advanceRain(seconds: double, running: boolean)
+}
+class RaisedBedNode {
+  +setPlant(slot: int, image: Image, tip: Tooltip)
+  +removePlant(slot: int)
+  +showPests(slot: int, types: List<PestType>)
+}
+class PlantTooltip {
+  {static} ~create(p: Plant, bed: RaisedBed): Tooltip
+  {static} ~update(tip: Tooltip, p: Plant, bed: RaisedBed)
+}
+class PlantImages {
+  {static} ~of(p: Plant): Image
+}
+class PlantWikiView
+class HarvestHistoryView {
+  +setRecords(history: List<HarvestRecord>)
+}
+class AddPlantDialog {
+  +setBedInfo(bed: String, current: int, capacity: int)
+}
+class BedCapacityDialog {
+  +open(title, info, okText, initial, handler)
+}
+class WeatherSettingsDialog {
+  +setValues(sunny: int, cloudy: int, rainy: int, offset: double)
+}
+class ConfirmationDialog {
+  +showResetConfirmation(onConfirm: Runnable)
+  +showRemoveBedConfirmation(bed: String, onConfirm: Runnable)
+  +showRemovePlantConfirmation(...)
+  +showCreateNewBackyardConfirmation(onConfirm: Runnable)
+  +showExitConfirmation(save: Runnable, exit: Runnable)
+  +showSaveError(message: String)
+}
+
+class Application <<JavaFX>> #E6E6E6
+class AnimationTimer <<JavaFX>> #E6E6E6
+class Backyard <<Garden>> #E6E6E6
+class SimulationClock <<Simulation Control>> #E6E6E6
+class ControlPanel <<Gardening Tools>> #E6E6E6
+class Plant <<Plant and Pest>> #E6E6E6
+class SaveManager <<Persistence>> #E6E6E6
+
+MainApp --|> Application
+MainApp *-- "1" MainScreenView
+MainApp ..> SaveManager : load()
+MainApp ..> Backyard : creates or restores
+
+MainScreenView *-- "1" WelcomeScreenView
+MainScreenView *-- "1" TopDownGardenView
+MainScreenView *-- "1" PlantWikiView
+MainScreenView *-- "1" HarvestHistoryView
+MainScreenView *-- "1" AddPlantDialog
+MainScreenView *-- "1" BedCapacityDialog
+MainScreenView *-- "1" WeatherSettingsDialog
+MainScreenView *-- "1" ConfirmationDialog
+MainScreenView *-- "1" AnimationTimer : simulationLoop
+MainScreenView --> "1" Backyard
+MainScreenView --> "1" SimulationClock : update(seconds)
+MainScreenView ..> ControlPanel : applySelectedTool()
+MainScreenView ..> SaveManager : save()
+
+TopDownGardenView --> "1" Backyard
+TopDownGardenView *-- "0..10" RaisedBedNode
+TopDownGardenView ..> PlantTooltip
+TopDownGardenView ..> PlantImages
+PlantTooltip ..> Plant
+@enduml

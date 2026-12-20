@@ -1,0 +1,192 @@
+@startuml plant_pest
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #000000
+skinparam ArrowColor #000000
+skinparam classHeaderBackgroundColor #FFFFFF
+skinparam nodesep 40
+skinparam ranksep 60
+hide circle
+hide empty members
+left to right direction
+
+<style>
+classDiagram {
+  class {
+    header {
+      FontStyle bold
+    }
+  }
+}
+</style>
+skinparam stereotypeFontSize 10
+
+abstract class Plant {
+  -species: Species
+  -age: int
+  -health: double
+  -hydration: double
+  -growthStage: GrowthStage
+  -remainingHarvests: int
+  -regrowing: boolean
+  -temperatureState: TemperatureState
+  -pests: List<Pest>
+  --
+  +dayPassed(day: int)
+  +weatherChanged(w: Weather)
+  +water()
+  +harvest(): HarvestResult
+  +addPest(p: Pest): boolean
+  +treatPests(amount: double): boolean
+  +getHealthProblems(): List<String>
+  +getHarmfulTemperatures(): double[]
+  +getDaysUntilMature(): int
+  +isSoilInsufficient(): boolean
+  +isDead(): boolean
+}
+
+interface PlantCategory <<interface>> {
+  +getCategory(): Category
+  +isRepeatHarvest(): boolean
+  +getHarvestsPerPlant(): int
+  +getStageAfterHarvest(): GrowthStage
+  +getRegrowthDays(): int
+  +getSoilQualityNeed(): double
+  +getTemperatureDamage(s: TemperatureState): double
+}
+
+interface Fruiting <<interface>>
+interface Leafy <<interface>>
+interface Root <<interface>>
+interface Legume <<interface>>
+interface Herb <<interface>>
+interface Brassica <<interface>>
+
+class "Tomato, Pepper, Cucumber" as FruitingSpecies
+class "Lettuce, Spinach, Arugula" as LeafySpecies
+class "Carrot, Radish, Beet" as RootSpecies
+class "Bean, Pea" as LegumeSpecies
+class "Basil, Mint, Parsley" as HerbSpecies
+class "Broccoli, Cauliflower, Cabbage" as BrassicaSpecies
+
+class PlantFactory {
+  +{static} create(s: Species, soil: SoilReader, r: Random, l: PlantListener): Plant
+}
+
+enum Species <<enumeration>> {
+  TOMATO
+  ...
+  CABBAGE
+}
+enum Category <<enumeration>> {
+  FRUITING
+  LEAFY
+  ROOT
+  LEGUME
+  HERB
+  BRASSICA
+}
+enum GrowthStage <<enumeration>> {
+  SEED
+  SEEDLING
+  VEGETATIVE
+  FLOWERING
+  MATURE
+  HARVESTED
+  DEAD
+}
+
+abstract class Pest {
+  -severity: double
+  --
+  +getType(): PestType
+  +attacks(c: Category): boolean
+  +grow()
+  +reduce(amount: double)
+  +isGone(): boolean
+}
+class Aphid
+class Caterpillar
+class RootFly
+enum PestType <<enumeration>> {
+  APHID
+  CATERPILLAR
+  ROOT_FLY
+  --
+  +getTargets(): Set<Category>
+  +create(): Pest
+}
+
+class HarvestRecord <<record>> {
+  plantName: String
+  category: Category
+  expectedYieldKg: double
+  yieldKg: double
+  day: int
+}
+class HarvestResult <<record>> {
+  record: HarvestRecord
+  removable: boolean
+}
+interface PlantListener <<interface>> {
+  +onPlantDied(p: Plant)
+}
+class PlantException {
+  +PlantException(message: String)
+}
+
+class TimeObserver <<Simulation Control>> #E6E6E6
+class WeatherObserver <<Weather>> #E6E6E6
+class SoilReader <<Garden>> #E6E6E6
+class RaisedBed <<Garden>> #E6E6E6
+class Backyard <<Garden>> #E6E6E6
+class RuntimeException <<Java>> #E6E6E6
+
+Plant ..|> TimeObserver
+Plant ..|> WeatherObserver
+Plant ..|> PlantCategory
+Fruiting --|> PlantCategory
+Leafy --|> PlantCategory
+Root --|> PlantCategory
+Legume --|> PlantCategory
+Herb --|> PlantCategory
+Brassica --|> PlantCategory
+FruitingSpecies --|> Plant
+LeafySpecies --|> Plant
+RootSpecies --|> Plant
+LegumeSpecies --|> Plant
+HerbSpecies --|> Plant
+BrassicaSpecies --|> Plant
+FruitingSpecies ..|> Fruiting
+LeafySpecies ..|> Leafy
+RootSpecies ..|> Root
+LegumeSpecies ..|> Legume
+HerbSpecies ..|> Herb
+BrassicaSpecies ..|> Brassica
+
+Plant --> "1" SoilReader : reads
+Plant --> "1" Species
+Plant --> "1" GrowthStage
+Plant "1" *-- "0..3" Pest : pests
+Plant --> "0..1" PlantListener : notifies on death
+Plant ..> HarvestResult : creates
+HarvestResult --> "1" HarvestRecord
+HarvestRecord --> "1" Category
+Plant ..> PlantException : throws
+PlantException --|> RuntimeException
+PlantFactory ..> Plant : creates
+RaisedBed ..> PlantFactory : uses
+Backyard ..|> PlantListener
+
+Aphid --|> Pest
+Caterpillar --|> Pest
+RootFly --|> Pest
+PestType ..> Pest : creates
+PestType --> "1..*" Category : targets
+
+note "One class per species of Table 3-1\n(17 classes); each extends Plant\nand implements the interface of its category." as N1
+N1 .. FruitingSpecies
+@enduml

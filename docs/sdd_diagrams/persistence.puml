@@ -1,0 +1,71 @@
+@startuml persistence
+!include style.inc
+skinparam stereotypeFontSize 10
+left to right direction
+
+class SaveManager <<utility>> {
+  {static} -FILE: Path = user.home/.raisedbed/save.json
+  {static} +save(state: GameState)
+  {static} +load(): GameState
+}
+class GameState {
+  +schemaVersion: int = 1
+  +backyardName: String
+  +day: int
+  +speed: String
+  +elapsedInCurrentDay: double
+  +currentDayLength: double
+  +weatherType: String
+  +temperature: double
+  +sunnyPercent: double
+  +cloudyPercent: double
+  +rainyPercent: double
+  +temperatureOffset: double
+  +totalHarvestKg: double
+  +validate()
+}
+class BedState {
+  +id: int
+  +capacity: int
+  +soilMoisture: double
+  +soilQuality: double
+}
+class PlantState {
+  +slot: int
+  +species: String
+  +age: int
+  +health: double
+  +hydration: double
+  +growthStage: String
+  +remainingHarvests: int
+  +daysSinceHarvest: int
+  +regrowing: boolean
+  +temperatureState: String
+}
+class PestState {
+  +type: String
+  +severity: double
+}
+class HarvestState {
+  +plantName: String
+  +category: String
+  +expectedYieldKg: double
+  +yieldKg: double
+  +day: int
+}
+class Backyard <<Garden>> #E6E6E6 {
+  +snapshot(): GameState
+  {static} +restore(s: GameState): Backyard
+}
+class Gson <<library>> #E6E6E6
+class IOException <<Java>> #E6E6E6
+
+GameState *-- "0..10" BedState : beds
+BedState *-- "0..10" PlantState : plants
+PlantState *-- "0..*" PestState : pests
+GameState *-- "0..*" HarvestState : harvestHistory
+SaveManager ..> GameState : writes / reads
+SaveManager ..> Gson : JSON
+SaveManager ..> IOException : throws
+Backyard ..> GameState : creates / reads
+@enduml
