@@ -704,6 +704,7 @@ public class MainScreenView {
     public void showAddPlantPopup(String bedName, int current, int capacity) {
         plantDialog.setBedInfo(bedName, current, capacity);
         plantDialog.setVisible(true);
+        plantDialog.focusSelectedPlant();
     }
 
     public void hideAddPlantPopup() {

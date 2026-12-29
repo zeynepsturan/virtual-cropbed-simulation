@@ -5,6 +5,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
@@ -134,6 +136,13 @@ public class AddPlantDialog extends VBox {
         actions.getChildren().addAll(cancelBtn, plantBtn);
 
         getChildren().addAll(header, grid, warningLabel, actions);
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER && currentlySelectedBtn != null
+                && currentlySelectedBtn.isFocused() && !plantBtn.isDisabled()) {
+                plantBtn.fire();
+                event.consume();
+            }
+        });
     }
 
     public void setBedInfo(String bedName, int current, int capacity) {
@@ -152,6 +161,12 @@ public class AddPlantDialog extends VBox {
 
             plantBtn.setDisable(false);
             plantBtn.setOpacity(1.0);
+        }
+    }
+
+    public void focusSelectedPlant() {
+        if (currentlySelectedBtn != null) {
+            currentlySelectedBtn.requestFocus();
         }
     }
 
