@@ -295,7 +295,11 @@ public class PlantWikiView extends BorderPane {
         String harvests = categoryData.repeatHarvest()
             ? categoryData.harvestsPerPlant() + " harvests, regrows in " + categoryData.regrowthDays() + " days"
             : "1 harvest, then the plant is removed";
-        Label careInfo = new Label("Soil quality need: " + Percent.of(categoryData.soilQualityNeed()) + "   ·   " + harvests);
+        double[] harmful = vrscb.model.PlantFactory.create(p.species, new vrscb.model.SoilModule(), new Random(0), null)
+            .getHarmfulTemperatures();
+        Label careInfo = new Label("Soil quality need: " + Percent.of(categoryData.soilQualityNeed()) + "   ·   " + harvests
+            + String.format(Locale.ROOT, "   ·   loses health at %.0f °C or colder and %.0f °C or hotter", harmful[0], harmful[1]));
+        careInfo.setWrapText(true);
         careInfo.setStyle("-fx-text-fill: " + TEXT + "; -fx-font-size: 12px;");
 
         // Growth stages

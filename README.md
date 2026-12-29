@@ -1,3 +1,5 @@
+
+
 # Virtual Raised-Bed Crop Simulator
 
 A desktop simulation of a backyard with raised beds, written in Java with a JavaFX interface.
@@ -9,6 +11,14 @@ Course project of CSE443 Object Oriented Analysis and Design, Gebze Technical Un
 Team: Ayşe Feyza Serbest, Yağmur Gül, Zeynep Sude Turan.
 
 The requirements are in the RAD document in [`docs/`](docs/).
+
+## Demo
+
+
+
+https://github.com/user-attachments/assets/f46529d6-f590-4e8b-90af-7aa20647f18f
+
+
 
 ## Requirements
 
@@ -79,7 +89,8 @@ Each program prints `Passed: N  Failed: 0` when everything is fine.
 ## Project structure
 
 ```
-docs/            RAD document
+docs/            RAD and SDD documents
+docs/sdd_diagrams/  PlantUML sources of the SDD diagrams
 vrscb/model/     simulation: backyard, raised beds, soil, clock, weather, tools, plants, pests
 vrscb/views/     JavaFX user interface
 vrscb/tests/     tests

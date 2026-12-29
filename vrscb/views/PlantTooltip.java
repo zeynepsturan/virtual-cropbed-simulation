@@ -70,6 +70,14 @@ final class PlantTooltip {
         addRow(rows, row++, "Stage", stageText(plant), dead);
         addRow(rows, row++, "Age", plant.getAge() + (plant.getAge() == 1 ? " day" : " days"), false);
         addRow(rows, row++, "Health", percent(plant.getHealth()), !dead && plant.getHealth() < HEALTH_WARNING);
+        if (!dead) {
+            java.util.List<String> problems = plant.getHealthProblems();
+            if (problems.isEmpty()) {
+                addRow(rows, row++, "Condition", plant.getHealth() < 1.0 ? "recovering" : "good", false);
+            } else {
+                addRow(rows, row++, "Losing health", String.join(", ", problems), true);
+            }
+        }
         addRow(rows, row++, "Hydration", percent(plant.getHydration()),
             !dead && (plant.getHydration() < Config.HYDRATION_DRY_LIMIT
                 || plant.getHydration() > Config.HYDRATION_WATERLOGGED_LIMIT));

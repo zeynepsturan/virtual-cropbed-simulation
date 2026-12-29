@@ -1,0 +1,55 @@
+@startuml clock
+!include style.inc
+skinparam stereotypeFontSize 10
+
+class "SimulationLoop (AnimationTimer)" as SimulationLoop <<GUI>> #E6E6E6
+class SimulationClock {
+  -day: int
+  -state: SimulationState
+  -speed: SimulationSpeed
+  -elapsedInCurrentDay: double
+  -currentDayLength: double
+  -observers: List<TimeObserver>
+  +update(elapsedSeconds: double): boolean
+  +advanceOneDay()
+  +pause()
+  +resume()
+  +setSpeed(speed: SimulationSpeed)
+  +reset()
+  +register(o: TimeObserver): boolean
+  +unregister(o: TimeObserver): boolean
+  +getDay(): int
+  +getState(): SimulationState
+  +isRunning(): boolean
+  +getSpeed(): SimulationSpeed
+  +getCurrentWeather(): Weather
+  -nextDay()
+}
+interface TimeObserver <<interface>> {
+  +dayPassed(day: int)
+}
+enum SimulationState <<enumeration>> {
+  RUNNING
+  PAUSED
+}
+enum SimulationSpeed <<enumeration>> {
+  X1: 4 s per day
+  X2: 2 s per day
+  X4: 1 s per day
+  X8: 0.5 s per day
+  --
+  +getLabel(): String
+  +getSecondsPerDay(): double
+}
+class SoilModule <<Garden>> #E6E6E6
+abstract class Plant <<Plant and Pest>> #E6E6E6
+class WeatherManager <<Weather>> #E6E6E6
+
+SimulationLoop ..> SimulationClock : update(elapsedSeconds)
+SimulationClock --> "*" TimeObserver : notifies in order
+SimulationClock ..> SimulationState
+SimulationClock ..> SimulationSpeed
+SimulationClock --> "1" WeatherManager : generateWeather() daily
+SoilModule ..|> TimeObserver
+Plant ..|> TimeObserver
+@enduml

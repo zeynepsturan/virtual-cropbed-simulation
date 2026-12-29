@@ -218,8 +218,13 @@ public class MainScreenView {
     private void changeSpeed(SimulationSpeed speed) {
         clock.setSpeed(speed);
         refreshSimulationInfo();
+        // 8x is 0.5 s a day; the other speeds are whole seconds.
+        double seconds = speed.getSecondsPerDay();
+        String secondsText = seconds == Math.rint(seconds)
+            ? String.valueOf((long) seconds)
+            : String.format(Locale.ROOT, "%.1f", seconds);
         updateStatus("Speed set to " + speed.getLabel() + " (one day every "
-            + Math.round(speed.getSecondsPerDay()) + " s), starting from the next day.");
+            + secondsText + " s), starting from the next day.");
     }
 
     /** Copies the current day, state, weather and speed from the model to the controls. */

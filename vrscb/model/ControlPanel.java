@@ -54,7 +54,7 @@ public class ControlPanel implements WeatherSettings {
      * if all three are 0 they become 33, 33 and 34 (FR-29).
      *
      * @throws GardenException if a percentage is not between 0 and 100 or the offset is outside
-     *                         -10 °C to +10 °C (FR-30); nothing changes in that case
+     *                         -15 °C to +15 °C (FR-30); nothing changes in that case
      */
     public void setWeather(double sunny, double cloudy, double rainy, double temperatureOffset) {
         Map<WeatherType, Double> values = new EnumMap<>(WeatherType.class);
@@ -117,7 +117,7 @@ public class ControlPanel implements WeatherSettings {
         return normalized;
     }
 
-    /** FR-30: the offset must be between -10 °C and +10 °C. */
+    /** FR-30: the offset must be between -15 °C and +15 °C (Config). */
     private static void checkTemperatureOffset(double offset) {
         if (!(offset >= Config.TEMPERATURE_OFFSET_MIN && offset <= Config.TEMPERATURE_OFFSET_MAX)) {
             throw new GardenException(offsetMessage(Double.isNaN(offset) ? null : formatOffset(offset)));

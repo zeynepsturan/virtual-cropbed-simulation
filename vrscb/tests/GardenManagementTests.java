@@ -244,6 +244,29 @@ public class GardenManagementTests {
         check(frostSeen, "frost can happen with rainy days and -15 °C");
     }
 
+    /** FR-13, FR-14: the GUI shows why a plant loses health. */
+    static void testHealthProblems() {
+        Backyard yard = backyard();
+        yard.getControlPanel().setWeather(0, 100, 0, 0);
+        RaisedBed tilled = yard.addBed(1);
+        tilled.getSoil().till();
+        Plant bean = tilled.addPlant(Species.BEAN);
+        RaisedBed poor = yard.addBed(1);
+        Plant tomato = poor.addPlant(Species.TOMATO);
+        yard.getClock().advanceOneDay();
+        check(bean.getHealthProblems().isEmpty() && bean.getHealth() == 1.0, "a plant without problems has none: " + bean.getHealthProblems());
+        check(tomato.getHealthProblems().contains("soil too poor") && tomato.getHealth() < 1.0,
+                "a tomato in an untilled bed shows 'soil too poor': " + tomato.getHealthProblems());
+
+        yard.getControlPanel().setWeather(100, 0, 0, 15);
+        boolean extreme = false;
+        for (int day = 0; day < 20 && !extreme; day++) {
+            yard.getClock().advanceOneDay();
+            extreme = yard.getClock().getCurrentWeather().getTemperatureState() == TemperatureState.EXTREME_HEAT;
+        }
+        check(extreme && bean.getHealthProblems().contains("extreme heat"), "extreme heat is shown as a problem: " + bean.getHealthProblems());
+    }
+
     /** FR-34: which plants lose health in which temperature state. */
     static void testTemperatureDamage() {
         Backyard yard = backyard();
@@ -262,6 +285,10 @@ public class GardenManagementTests {
                     && near(p.getTemperatureDamage(TemperatureState.FROST), loss), p.getName() + " is harmed by extreme heat and frost");
             check(near(p.getTemperatureDamage(TemperatureState.NORMAL), 0), p.getName() + " is not harmed on a normal day");
         }
+        check(java.util.Arrays.equals(lettuce.getHarmfulTemperatures(), new double[] {0, 35})
+                && java.util.Arrays.equals(tomato.getHarmfulTemperatures(), new double[] {5, 40})
+                && java.util.Arrays.equals(carrot.getHarmfulTemperatures(), new double[] {0, 40}),
+                "the harmful temperatures follow the category rules (lettuce 0/35, tomato 5/40, carrot 0/40)");
         check(near(new Weather(WeatherType.SUNNY, 42).getSoilMoistureChange(),
                 Config.SOIL_MOISTURE_SUNNY + Config.SOIL_MOISTURE_EXTREME_HEAT_EXTRA), "extreme heat dries the soil faster");
     }
@@ -291,6 +318,10 @@ public class GardenManagementTests {
         clock.update(5.0); // finishes the day in progress
         int day = clock.getDay();
         check(clock.update(1.0) && clock.getDay() == day + 1, "a day takes 1 s at 4x");
+        clock.setSpeed(SimulationSpeed.X8);
+        clock.update(1.0); // finishes the day in progress
+        day = clock.getDay();
+        check(clock.update(0.5) && clock.getDay() == day + 1, "a day takes 0.5 s at 8x");
     }
 
     static void testClockIgnoresBadTimeValues() {
@@ -523,6 +554,7 @@ public class GardenManagementTests {
         testWeatherTypeWithZeroPercentNeverHappens();
         testTemperatureRangesAndStates();
         testTemperatureDamage();
+        testHealthProblems();
 
         testClockRunsAtTheSelectedSpeed();
         testClockIgnoresBadTimeValues();

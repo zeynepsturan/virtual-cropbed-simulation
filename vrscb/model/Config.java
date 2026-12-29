@@ -139,4 +139,5 @@ public final class Config {
     public static final int SECONDS_PER_DAY_1X = 4;
     public static final int SECONDS_PER_DAY_2X = 2;
     public static final int SECONDS_PER_DAY_4X = 1;
+    public static final double SECONDS_PER_DAY_8X = 0.5;
 }

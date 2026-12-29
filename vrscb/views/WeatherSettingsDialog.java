@@ -105,13 +105,20 @@ public class WeatherSettingsDialog extends VBox {
         HBox tempBox = new HBox(10, tempLabel, tempOffsetField, rangeLabel);
         tempBox.setAlignment(Pos.CENTER_LEFT);
 
+        // What the offset means: the temperatures it gives and when they harm the plants (FR-32, FR-34)
+        temperatureInfo = new Label();
+        temperatureInfo.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 11px;");
+        temperatureInfo.setWrapText(true);
+        tempOffsetField.textProperty().addListener((o, oldV, newV) -> updateTemperatureInfo());
+        updateTemperatureInfo();
+
         errorLabel = new Label();
         errorLabel.setWrapText(true);
         errorLabel.setStyle("-fx-text-fill: #ff6b6b; -fx-font-size: 12px;");
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
-        content.getChildren().addAll(sunnyRow, cloudyRow, rainyRow, totalLabel, tempBox, errorLabel);
+        content.getChildren().addAll(sunnyRow, cloudyRow, rainyRow, totalLabel, tempBox, temperatureInfo, errorLabel);
 
         // --- Actions ---
         HBox actions = new HBox(10);
@@ -144,6 +151,36 @@ public class WeatherSettingsDialog extends VBox {
         actions.getChildren().addAll(cancelBtn, applyBtn);
 
         getChildren().addAll(header, content, actions);
+    }
+
+    private Label temperatureInfo;
+
+    /** Shows the temperatures of each weather type with the offset in the field. */
+    private void updateTemperatureInfo() {
+        double offset;
+        try {
+            offset = vrscb.model.ControlPanel.parseTemperatureOffset(tempOffsetField.getText());
+            if (offset < vrscb.model.Config.TEMPERATURE_OFFSET_MIN || offset > vrscb.model.Config.TEMPERATURE_OFFSET_MAX) {
+                throw new IllegalArgumentException("offset out of range");
+            }
+        } catch (RuntimeException e) {
+            temperatureInfo.setText("Enter an offset between "
+                + String.format(java.util.Locale.ROOT, "%+.0f and %+.0f °C.",
+                    vrscb.model.Config.TEMPERATURE_OFFSET_MIN, vrscb.model.Config.TEMPERATURE_OFFSET_MAX));
+            return;
+        }
+        StringBuilder text = new StringBuilder("With this offset:");
+        for (vrscb.model.WeatherType type : vrscb.model.WeatherType.values()) {
+            text.append(String.format(java.util.Locale.ROOT, "  %s %.0f to %.0f °C,", type.getDisplayName().toLowerCase(java.util.Locale.ROOT),
+                type.getMinTemperature() + offset, type.getMaxTemperature() + offset));
+        }
+        text.setLength(text.length() - 1);
+        text.append(String.format(java.util.Locale.ROOT,
+            ".%nFrost %.0f °C or colder and extreme heat %.0f °C or hotter harm every plant; "
+                + "a cold snap (%.0f °C or colder) harms fruiting plants, a heat wave (%.0f °C or hotter) leafy plants.",
+            vrscb.model.Config.FROST_THRESHOLD, vrscb.model.Config.EXTREME_HEAT_THRESHOLD,
+            vrscb.model.Config.COLD_SNAP_THRESHOLD, vrscb.model.Config.HEAT_WAVE_THRESHOLD));
+        temperatureInfo.setText(text.toString());
     }
 
     private void updateTotals() {
