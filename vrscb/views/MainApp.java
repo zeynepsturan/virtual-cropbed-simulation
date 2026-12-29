@@ -63,6 +63,10 @@ public class MainApp extends Application {
         primaryStage.setScene(scene);
         primaryStage.setOnCloseRequest(event -> {
             if (allowClose) return;
+            if (mainView.isWelcomeScreenVisible()) {
+                allowClose = true;
+                return;
+            }
             event.consume();
             mainView.showExitConfirmation(
                 () -> {

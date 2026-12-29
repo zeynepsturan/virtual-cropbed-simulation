@@ -134,8 +134,10 @@ public class WeatherSettingsDialog extends VBox {
 
         Button applyBtn = new Button("Apply");
         applyBtn.setPrefSize(84, 30);
+        applyBtn.setDefaultButton(true);
         applyBtn.setStyle("-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + "; "
             + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
+        tempOffsetField.setOnAction(e -> applyBtn.fire());
         applyBtn.setOnAction(e -> {
             int s = (int) sunnySlider.getValue();
             int c = (int) cloudySlider.getValue();
@@ -149,6 +151,7 @@ public class WeatherSettingsDialog extends VBox {
         });
 
         actions.getChildren().addAll(cancelBtn, applyBtn);
+        KeyboardNavigation.installLinear(actions, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         getChildren().addAll(header, content, actions);
     }

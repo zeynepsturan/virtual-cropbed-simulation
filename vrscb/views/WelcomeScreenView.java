@@ -6,6 +6,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -91,6 +92,9 @@ public class WelcomeScreenView extends VBox {
         createNewBtn.setOnAction(e -> onCreateNew.run());
 
         buttonBox.getChildren().addAll(continueBtn, createNewBtn);
+        KeyboardNavigation.installLinear(buttonBox, KeyCode.UP, KeyCode.DOWN);
+        createNewBtn.setDefaultButton(!hasSavedGarden);
+        continueBtn.setDefaultButton(hasSavedGarden);
 
         noticeLabel.setWrapText(true);
         noticeLabel.setMaxWidth(420);

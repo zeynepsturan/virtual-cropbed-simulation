@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.scene.input.KeyCode;
 import vrscb.model.GardenException;
 
 import java.util.function.Consumer;
@@ -84,11 +85,13 @@ public class BedCapacityDialog extends VBox {
         cancelBtn.setOnAction(e -> onCancel.run());
 
         okBtn.setPrefSize(84, 30);
+        okBtn.setDefaultButton(true);
         okBtn.setStyle("-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + "; "
             + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
         okBtn.setOnAction(e -> apply());
 
         actions.getChildren().addAll(cancelBtn, okBtn);
+        KeyboardNavigation.installLinear(actions, KeyCode.LEFT, KeyCode.RIGHT);
         getChildren().addAll(header, content, actions);
     }
 

@@ -63,6 +63,9 @@ public class MainScreenView {
     private BorderPane mainLayout;
     private WelcomeScreenView welcomeScreen;
     private Region modalBackdrop;
+    private ToggleButton topDownTab;
+    private ToggleButton cardGardenTab;
+    private ToggleButton wikiTab;
     
     // All pages
     private BorderPane cardGardenPage;
@@ -131,6 +134,10 @@ public class MainScreenView {
 
     public Parent getRoot() {
         return overlayRoot;
+    }
+
+    public boolean isWelcomeScreenVisible() {
+        return welcomeScreen.isVisible();
     }
 
     // --- Simulation loop ---
@@ -388,15 +395,19 @@ public class MainScreenView {
 
         ToggleGroup tabGroup = new ToggleGroup();
         
-        ToggleButton topDownTab = createTab("🗺  Top-Down Grid", tabGroup);
-        ToggleButton cardGardenTab = createTab("🌱  Card View", tabGroup);
-        ToggleButton wikiTab = createTab("📖  Wiki", tabGroup);
+        topDownTab = createTab("🗺  Top-Down Grid", tabGroup);
+        cardGardenTab = createTab("🌱  Card View", tabGroup);
+        wikiTab = createTab("📖  Wiki", tabGroup);
         
         topDownTab.setSelected(true);
 
         topDownTab.setOnAction(e -> mainLayout.setCenter(topDownGardenPage));
         cardGardenTab.setOnAction(e -> mainLayout.setCenter(cardGardenPage));
-        wikiTab.setOnAction(e -> mainLayout.setCenter(wikiView));
+        wikiTab.setOnAction(e -> {
+            mainLayout.setCenter(wikiView);
+            wikiView.focusPlantsTab();
+        });
+        wikiView.setOnReturnToMainNavigation(wikiTab::requestFocus);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -405,6 +416,13 @@ public class MainScreenView {
         subtitle.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
 
         header.getChildren().addAll(topDownTab, cardGardenTab, wikiTab, spacer, subtitle);
+        header.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.DOWN && wikiTab.isFocused()) {
+                wikiView.focusPlantsTab();
+                event.consume();
+            }
+        });
+        KeyboardNavigation.installLinear(header, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
         return header;
     }
 
@@ -478,6 +496,13 @@ public class MainScreenView {
             speedButtons.add(speedBtn);
             speedBox.getChildren().add(speedBtn);
         }
+        KeyboardNavigation.installLinear(speedBox, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
+        speedBox.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.UP) {
+                focusCurrentPageTab();
+                event.consume();
+            }
+        });
 
         Button pauseBtn = createPrimaryButton("");
         Button addDayBtn = createGhostButton("+1 Day");
@@ -491,6 +516,7 @@ public class MainScreenView {
         resetBtn.setOnAction(e -> showResetConfirmationDialog());
 
         controls.getChildren().addAll(dayBadge, weatherBadge, spacer2, speedBox, pauseBtn, addDayBtn, resetBtn);
+        KeyboardNavigation.installLinear(controls, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         HBox nav = new HBox(8);
         nav.setPadding(new Insets(4, 20, 12, 20));
@@ -524,8 +550,19 @@ public class MainScreenView {
         HBox.setHgrow(spacer3, Priority.ALWAYS);
 
         nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, actionFeedback, spacer3);
+        KeyboardNavigation.installLinear(nav, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         return new VBox(controls, nav);
+    }
+
+    private void focusCurrentPageTab() {
+        if (mainLayout.getCenter() == cardGardenPage) {
+            cardGardenTab.requestFocus();
+        } else if (mainLayout.getCenter() == wikiView) {
+            wikiTab.requestFocus();
+        } else {
+            topDownTab.requestFocus();
+        }
     }
 
     // --- Methods that open the dialogs ---
@@ -847,6 +884,7 @@ public class MainScreenView {
             sep,
             backyardTitle, addBedBtn, newBackyardBtn
         );
+        KeyboardNavigation.installLinear(sidebar, javafx.scene.input.KeyCode.UP, javafx.scene.input.KeyCode.DOWN);
         return sidebar;
     }
 
@@ -934,6 +972,7 @@ public class MainScreenView {
         Button remove = createCardButton("Remove");
         remove.setOnAction(e -> showRemoveBedConfirmationDialog(bed.getName(), () -> removeBed(bed)));
         HBox buttons = new HBox(8, resize, remove);
+        KeyboardNavigation.installLinear(buttons, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         card.getChildren().addAll(topRow, countLabel, mLabel, mBar, qLabel, qBar, buttons);
 
