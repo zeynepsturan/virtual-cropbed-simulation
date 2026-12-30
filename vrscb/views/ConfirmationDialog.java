@@ -1,6 +1,5 @@
 package vrscb.views;
 
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -9,7 +8,6 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.scene.input.KeyCode;
 
 public class ConfirmationDialog extends VBox {
 
@@ -100,22 +98,8 @@ public class ConfirmationDialog extends VBox {
         });
 
         actions.getChildren().addAll(cancelBtn, saveAndExitBtn, actionBtn);
-        KeyboardNavigation.installFocusIndicator(cancelBtn);
-        KeyboardNavigation.installFocusIndicator(saveAndExitBtn);
-        KeyboardNavigation.installFocusIndicator(actionBtn);
-        KeyboardNavigation.installLinear(actions, KeyCode.LEFT, KeyCode.RIGHT);
 
         getChildren().addAll(header, contentBox, actions);
-        KeyboardNavigation.setDefaultButton(actionBtn, true);
-        visibleProperty().addListener((obs, wasVisible, isVisible) -> {
-            if (isVisible) {
-                Platform.runLater(() -> {
-                    if (isVisible()) {
-                        (saveAndExitBtn.isVisible() ? saveAndExitBtn : actionBtn).requestFocus();
-                    }
-                });
-            }
-        });
     }
 
     // Reset simulation confirmation (FR-41)
@@ -215,10 +199,8 @@ public class ConfirmationDialog extends VBox {
         saveAndExitBtn.setOnAction(e -> onSaveAndExit.run());
         saveAndExitBtn.setVisible(true);
         saveAndExitBtn.setManaged(true);
-        KeyboardNavigation.setDefaultButton(saveAndExitBtn, true);
 
         actionBtn.setText("Exit Without Saving");
-        KeyboardNavigation.setDefaultButton(actionBtn, false);
         actionBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: " + DANGER_TEXT + "; "
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; "
             + "-fx-font-weight: bold; -fx-cursor: hand;");
@@ -252,7 +234,5 @@ public class ConfirmationDialog extends VBox {
     private void hideSaveAndExit() {
         saveAndExitBtn.setVisible(false);
         saveAndExitBtn.setManaged(false);
-        KeyboardNavigation.setDefaultButton(saveAndExitBtn, false);
-        KeyboardNavigation.setDefaultButton(actionBtn, true);
     }
 }

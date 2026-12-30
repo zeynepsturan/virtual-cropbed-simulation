@@ -73,9 +73,6 @@ public class PlantWikiView extends BorderPane {
 
     // Plants grouped by category
     private final Map<String, List<PlantData>> categoryMap = new LinkedHashMap<>();
-    private ToggleButton plantsTab;
-    private ToggleButton pestsTab;
-    private Runnable onReturnToMainNavigation = () -> { };
     private final List<PestData> pestData = Arrays.asList(
         new PestData(PestType.APHID, "pest_aphid_0.png", "Sap-feeding insects that gather on young growth and can weaken plants."),
         new PestData(PestType.CATERPILLAR, "pest_caterpillar_0.png", "Leaf-chewing larvae that leave holes and missing sections in foliage."),
@@ -133,8 +130,8 @@ public class PlantWikiView extends BorderPane {
         setTop(topBar);
 
         ToggleGroup sectionGroup = new ToggleGroup();
-        plantsTab = new ToggleButton("Plants");
-        pestsTab = new ToggleButton("Pests");
+        ToggleButton plantsTab = new ToggleButton("Plants");
+        ToggleButton pestsTab = new ToggleButton("Pests");
         plantsTab.setToggleGroup(sectionGroup);
         pestsTab.setToggleGroup(sectionGroup);
         plantsTab.setSelected(true);
@@ -153,15 +150,6 @@ public class PlantWikiView extends BorderPane {
         updateSectionTabStyles.run();
 
         HBox sectionTabs = new HBox(8, plantsTab, pestsTab);
-        KeyboardNavigation.installFocusIndicator(plantsTab);
-        KeyboardNavigation.installFocusIndicator(pestsTab);
-        KeyboardNavigation.installLinear(sectionTabs, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
-        sectionTabs.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == javafx.scene.input.KeyCode.UP) {
-                onReturnToMainNavigation.run();
-                event.consume();
-            }
-        });
         HBox.setHgrow(plantsTab, Priority.ALWAYS);
         HBox.setHgrow(pestsTab, Priority.ALWAYS);
 
@@ -173,7 +161,6 @@ public class PlantWikiView extends BorderPane {
         categoryList.setStyle("-fx-background-color: " + SURFACE + "; -fx-control-inner-background: " + SURFACE + "; "
             + "-fx-background-radius: 14px; -fx-border-color: " + BORDER + "; -fx-border-radius: 14px; "
             + "-fx-padding: 6; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
-        KeyboardNavigation.installFocusIndicator(categoryList);
 
         categoryList.setCellFactory(lv -> new ListCell<String>() {
             {
@@ -203,8 +190,7 @@ public class PlantWikiView extends BorderPane {
                 if (isEmpty()) {
                     setStyle("-fx-background-color: transparent;");
                 } else if (isSelected()) {
-                    setStyle(base + "-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + "; "
-                        + "-fx-border-color: white; -fx-border-width: 1.5px; -fx-border-radius: 10px;");
+                    setStyle(base + "-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + ";");
                 } else if (isHover()) {
                     setStyle(base + "-fx-background-color: " + SURFACE_2 + "; -fx-text-fill: " + TEXT + ";");
                 } else {
@@ -246,30 +232,12 @@ public class PlantWikiView extends BorderPane {
         plantsTab.setOnAction(e -> {
             categoryList.getItems().setAll(categoryMap.keySet());
             categoryList.getSelectionModel().selectFirst();
-            categoryList.requestFocus();
         });
         pestsTab.setOnAction(e -> {
             List<String> pestNames = new ArrayList<>();
             for (PestData pest : pestData) pestNames.add(pest.name);
             categoryList.getItems().setAll(pestNames);
             categoryList.getSelectionModel().selectFirst();
-            categoryList.requestFocus();
-        });
-
-        categoryList.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == javafx.scene.input.KeyCode.UP
-                && categoryList.getSelectionModel().getSelectedIndex() == 0) {
-                (pestsTab.isSelected() ? pestsTab : plantsTab).requestFocus();
-                event.consume();
-            } else if (event.getCode() == javafx.scene.input.KeyCode.LEFT) {
-                plantsTab.requestFocus();
-                if (!plantsTab.isSelected()) plantsTab.fire();
-                event.consume();
-            } else if (event.getCode() == javafx.scene.input.KeyCode.RIGHT) {
-                pestsTab.requestFocus();
-                if (!pestsTab.isSelected()) pestsTab.fire();
-                event.consume();
-            }
         });
 
         categoryList.getSelectionModel().selectFirst();
@@ -281,14 +249,6 @@ public class PlantWikiView extends BorderPane {
 
         HBox content = new HBox(18, categoryPanel, scrollPane);
         setCenter(content);
-    }
-
-    public void focusPlantsTab() {
-        plantsTab.requestFocus();
-    }
-
-    public void setOnReturnToMainNavigation(Runnable callback) {
-        onReturnToMainNavigation = callback;
     }
 
     // Detail card of one plant

@@ -5,8 +5,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
@@ -15,9 +13,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class AddPlantDialog extends VBox {
@@ -40,7 +36,6 @@ public class AddPlantDialog extends VBox {
     private Label titleLabel;
     private Label warningLabel;
     private Button plantBtn;
-    private final List<List<Button>> plantRows = new ArrayList<>();
 
     // Emojiler (PNG ikon bulunamazsa fallback)
     private static final Map<String, String> EMOJI_MAP = new HashMap<>();
@@ -137,25 +132,8 @@ public class AddPlantDialog extends VBox {
         });
 
         actions.getChildren().addAll(cancelBtn, plantBtn);
-        KeyboardNavigation.installLinear(actions, KeyCode.LEFT, KeyCode.RIGHT);
-        KeyboardNavigation.setDefaultButton(plantBtn, true);
 
         getChildren().addAll(header, grid, warningLabel, actions);
-        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            Button focusedPlant = getFocusedPlantButton();
-            if (focusedPlant == null) {
-                return;
-            }
-            if (event.getCode() == KeyCode.ENTER && focusedPlant == currentlySelectedBtn
-                && !plantBtn.isDisabled()) {
-                plantBtn.fire();
-                event.consume();
-            } else if (event.getCode() == KeyCode.LEFT || event.getCode() == KeyCode.RIGHT
-                || event.getCode() == KeyCode.UP || event.getCode() == KeyCode.DOWN) {
-                movePlantFocus(focusedPlant, event.getCode());
-                event.consume();
-            }
-        });
     }
 
     public void setBedInfo(String bedName, int current, int capacity) {
@@ -177,12 +155,6 @@ public class AddPlantDialog extends VBox {
         }
     }
 
-    public void focusSelectedPlant() {
-        if (currentlySelectedBtn != null) {
-            currentlySelectedBtn.requestFocus();
-        }
-    }
-
     private void addCategoryRow(GridPane grid, int row, String category, String[] plants) {
         Label catLabel = new Label(category);
         catLabel.setFont(Font.font("System", FontWeight.BOLD, 11));
@@ -191,7 +163,6 @@ public class AddPlantDialog extends VBox {
         grid.add(catLabel, 0, row);
 
         HBox pillsBox = new HBox(5);
-        List<Button> rowButtons = new ArrayList<>();
         for (String plant : plants) {
             Button pill = new Button(plant);
             pill.setGraphic(getPlantIconNode(plant));
@@ -204,67 +175,8 @@ public class AddPlantDialog extends VBox {
 
             pill.setOnAction(e -> selectPill(pill, plant));
             pillsBox.getChildren().add(pill);
-            rowButtons.add(pill);
         }
-        plantRows.add(rowButtons);
         grid.add(pillsBox, 1, row);
-    }
-
-    private Button getFocusedPlantButton() {
-        for (List<Button> row : plantRows) {
-            for (Button button : row) {
-                if (button.isFocused()) {
-                    return button;
-                }
-            }
-        }
-        return null;
-    }
-
-    private void movePlantFocus(Button focusedPlant, KeyCode direction) {
-        int rowIndex = -1;
-        int columnIndex = -1;
-        for (int row = 0; row < plantRows.size(); row++) {
-            int column = plantRows.get(row).indexOf(focusedPlant);
-            if (column >= 0) {
-                rowIndex = row;
-                columnIndex = column;
-                break;
-            }
-        }
-        if (rowIndex < 0) {
-            return;
-        }
-
-        int targetRow = rowIndex;
-        int targetColumn = columnIndex;
-        switch (direction) {
-            case LEFT -> targetColumn--;
-            case RIGHT -> targetColumn++;
-            case UP -> {
-                targetRow--;
-                if (targetRow >= 0) {
-                    targetColumn = Math.min(targetColumn, plantRows.get(targetRow).size() - 1);
-                }
-            }
-            case DOWN -> {
-                targetRow++;
-                if (targetRow < plantRows.size()) {
-                    targetColumn = Math.min(targetColumn, plantRows.get(targetRow).size() - 1);
-                }
-            }
-            default -> {
-                return;
-            }
-        }
-
-        if (targetRow < 0 || targetRow >= plantRows.size()
-            || targetColumn < 0 || targetColumn >= plantRows.get(targetRow).size()) {
-            return;
-        }
-        Button target = plantRows.get(targetRow).get(targetColumn);
-        selectPill(target, target.getText());
-        target.requestFocus();
     }
 
     private void selectPill(Button pill, String plant) {

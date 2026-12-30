@@ -63,9 +63,6 @@ public class MainScreenView {
     private BorderPane mainLayout;
     private WelcomeScreenView welcomeScreen;
     private Region modalBackdrop;
-    private ToggleButton topDownTab;
-    private ToggleButton cardGardenTab;
-    private ToggleButton wikiTab;
     
     // All pages
     private BorderPane cardGardenPage;
@@ -359,7 +356,6 @@ public class MainScreenView {
         weatherDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
         bedDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
         confirmationDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
-        installOverlayKeyboard();
         actionFeedbackTimeout.setOnFinished(event -> {
             for (Label label : actionFeedbackLabels) {
                 label.setVisible(false);
@@ -396,19 +392,15 @@ public class MainScreenView {
 
         ToggleGroup tabGroup = new ToggleGroup();
         
-        topDownTab = createTab("🗺  Top-Down Grid", tabGroup);
-        cardGardenTab = createTab("🌱  Card View", tabGroup);
-        wikiTab = createTab("📖  Wiki", tabGroup);
+        ToggleButton topDownTab = createTab("🗺  Top-Down Grid", tabGroup);
+        ToggleButton cardGardenTab = createTab("🌱  Card View", tabGroup);
+        ToggleButton wikiTab = createTab("📖  Wiki", tabGroup);
         
         topDownTab.setSelected(true);
 
         topDownTab.setOnAction(e -> mainLayout.setCenter(topDownGardenPage));
         cardGardenTab.setOnAction(e -> mainLayout.setCenter(cardGardenPage));
-        wikiTab.setOnAction(e -> {
-            mainLayout.setCenter(wikiView);
-            wikiView.focusPlantsTab();
-        });
-        wikiView.setOnReturnToMainNavigation(wikiTab::requestFocus);
+        wikiTab.setOnAction(e -> mainLayout.setCenter(wikiView));
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -417,13 +409,6 @@ public class MainScreenView {
         subtitle.setStyle("-fx-text-fill: " + MUTED + "; -fx-font-size: 12px;");
 
         header.getChildren().addAll(topDownTab, cardGardenTab, wikiTab, spacer, subtitle);
-        header.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == javafx.scene.input.KeyCode.DOWN && wikiTab.isFocused()) {
-                wikiView.focusPlantsTab();
-                event.consume();
-            }
-        });
-        KeyboardNavigation.installLinear(header, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
         return header;
     }
 
@@ -497,13 +482,6 @@ public class MainScreenView {
             speedButtons.add(speedBtn);
             speedBox.getChildren().add(speedBtn);
         }
-        KeyboardNavigation.installLinear(speedBox, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
-        speedBox.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == javafx.scene.input.KeyCode.UP) {
-                focusCurrentPageTab();
-                event.consume();
-            }
-        });
 
         Button pauseBtn = createPrimaryButton("");
         Button addDayBtn = createGhostButton("+1 Day");
@@ -517,7 +495,6 @@ public class MainScreenView {
         resetBtn.setOnAction(e -> showResetConfirmationDialog());
 
         controls.getChildren().addAll(dayBadge, weatherBadge, spacer2, speedBox, pauseBtn, addDayBtn, resetBtn);
-        KeyboardNavigation.installLinear(controls, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         HBox nav = new HBox(8);
         nav.setPadding(new Insets(4, 20, 12, 20));
@@ -551,19 +528,8 @@ public class MainScreenView {
         HBox.setHgrow(spacer3, Priority.ALWAYS);
 
         nav.getChildren().addAll(weatherSettingsBtn, harvestHistoryBtn, actionFeedback, spacer3);
-        KeyboardNavigation.installLinear(nav, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         return new VBox(controls, nav);
-    }
-
-    private void focusCurrentPageTab() {
-        if (mainLayout.getCenter() == cardGardenPage) {
-            cardGardenTab.requestFocus();
-        } else if (mainLayout.getCenter() == wikiView) {
-            wikiTab.requestFocus();
-        } else {
-            topDownTab.requestFocus();
-        }
     }
 
     // --- Methods that open the dialogs ---
@@ -624,75 +590,6 @@ public class MainScreenView {
             updateError(message);
             showActionFeedback(message, true);
             return false;
-        }
-    }
-
-    /** The dialog or screen on top that gets the keyboard, or null when the main screen has it. */
-    private Region topOverlay() {
-        for (Region overlay : List.of(confirmationDialog, bedDialog, weatherDialog, plantDialog, welcomeScreen)) {
-            if (overlay.isVisible()) {
-                return overlay;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Keyboard rules while the welcome screen or a dialog is open:
-     * the keys go to it and never to the hidden main screen, Enter presses the focused button
-     * (or the default button of the dialog) and Escape closes the dialog like a click on the backdrop.
-     * When it closes, the focus goes to the dialog below it or back to the page tab.
-     */
-    private void installOverlayKeyboard() {
-        overlayRoot.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            Region overlay = topOverlay();
-            if (overlay == null || overlayRoot.getScene() == null) {
-                return;
-            }
-            Node focused = overlayRoot.getScene().getFocusOwner();
-            boolean focusInside = KeyboardNavigation.contains(overlay, focused);
-            javafx.scene.input.KeyCode code = event.getCode();
-
-            if (code == javafx.scene.input.KeyCode.ESCAPE) {
-                if (overlay != welcomeScreen) {
-                    dismissVisibleModal();
-                }
-                event.consume();
-            } else if (code == javafx.scene.input.KeyCode.ENTER) {
-                if (focusInside && (focused instanceof ButtonBase || focused instanceof TextInputControl)) {
-                    return; // the focused button or text field handles Enter itself
-                }
-                ButtonBase defaultButton = KeyboardNavigation.findDefaultButton(overlay);
-                if (defaultButton != null) {
-                    defaultButton.fire();
-                }
-                event.consume();
-            } else if (!focusInside && code != javafx.scene.input.KeyCode.F11) {
-                KeyboardNavigation.focusInside(overlay);
-                event.consume();
-            }
-        });
-
-        for (Region overlay : List.of(welcomeScreen, plantDialog, weatherDialog, bedDialog, confirmationDialog)) {
-            overlay.visibleProperty().addListener((obs, wasVisible, isVisible) ->
-                javafx.application.Platform.runLater(this::moveFocusToTop));
-        }
-        // At start the welcome screen is on top.
-        javafx.application.Platform.runLater(this::moveFocusToTop);
-    }
-
-    private void moveFocusToTop() {
-        if (overlayRoot.getScene() == null) {
-            return;
-        }
-        Node focused = overlayRoot.getScene().getFocusOwner();
-        Region overlay = topOverlay();
-        if (overlay != null) {
-            if (!KeyboardNavigation.contains(overlay, focused)) {
-                KeyboardNavigation.focusInside(overlay);
-            }
-        } else if (focused == null || !focused.isVisible() || !KeyboardNavigation.contains(mainLayout, focused)) {
-            focusCurrentPageTab();
         }
     }
 
@@ -816,7 +713,6 @@ public class MainScreenView {
     public void showAddPlantPopup(String bedName, int current, int capacity) {
         plantDialog.setBedInfo(bedName, current, capacity);
         plantDialog.setVisible(true);
-        plantDialog.focusSelectedPlant();
     }
 
     public void hideAddPlantPopup() {
@@ -954,7 +850,6 @@ public class MainScreenView {
             sep,
             backyardTitle, addBedBtn, newBackyardBtn
         );
-        KeyboardNavigation.installLinear(sidebar, javafx.scene.input.KeyCode.UP, javafx.scene.input.KeyCode.DOWN);
         return sidebar;
     }
 
@@ -1042,7 +937,6 @@ public class MainScreenView {
         Button remove = createCardButton("Remove");
         remove.setOnAction(e -> showRemoveBedConfirmationDialog(bed.getName(), () -> removeBed(bed)));
         HBox buttons = new HBox(8, resize, remove);
-        KeyboardNavigation.installLinear(buttons, javafx.scene.input.KeyCode.LEFT, javafx.scene.input.KeyCode.RIGHT);
 
         card.getChildren().addAll(topRow, countLabel, mLabel, mBar, qLabel, qBar, buttons);
 
