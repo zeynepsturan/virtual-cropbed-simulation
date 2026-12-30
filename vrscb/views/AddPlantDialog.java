@@ -138,7 +138,7 @@ public class AddPlantDialog extends VBox {
 
         actions.getChildren().addAll(cancelBtn, plantBtn);
         KeyboardNavigation.installLinear(actions, KeyCode.LEFT, KeyCode.RIGHT);
-        plantBtn.setDefaultButton(true);
+        KeyboardNavigation.setDefaultButton(plantBtn, true);
 
         getChildren().addAll(header, grid, warningLabel, actions);
         addEventFilter(KeyEvent.KEY_PRESSED, event -> {

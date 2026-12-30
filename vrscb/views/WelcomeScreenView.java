@@ -93,8 +93,8 @@ public class WelcomeScreenView extends VBox {
 
         buttonBox.getChildren().addAll(continueBtn, createNewBtn);
         KeyboardNavigation.installLinear(buttonBox, KeyCode.UP, KeyCode.DOWN);
-        createNewBtn.setDefaultButton(!hasSavedGarden);
-        continueBtn.setDefaultButton(hasSavedGarden);
+        KeyboardNavigation.setDefaultButton(createNewBtn, !hasSavedGarden);
+        KeyboardNavigation.setDefaultButton(continueBtn, hasSavedGarden);
 
         noticeLabel.setWrapText(true);
         noticeLabel.setMaxWidth(420);

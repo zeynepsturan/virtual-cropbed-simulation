@@ -106,7 +106,7 @@ public class ConfirmationDialog extends VBox {
         KeyboardNavigation.installLinear(actions, KeyCode.LEFT, KeyCode.RIGHT);
 
         getChildren().addAll(header, contentBox, actions);
-        actionBtn.setDefaultButton(true);
+        KeyboardNavigation.setDefaultButton(actionBtn, true);
         visibleProperty().addListener((obs, wasVisible, isVisible) -> {
             if (isVisible) {
                 Platform.runLater(() -> {
@@ -215,10 +215,10 @@ public class ConfirmationDialog extends VBox {
         saveAndExitBtn.setOnAction(e -> onSaveAndExit.run());
         saveAndExitBtn.setVisible(true);
         saveAndExitBtn.setManaged(true);
-        saveAndExitBtn.setDefaultButton(true);
+        KeyboardNavigation.setDefaultButton(saveAndExitBtn, true);
 
         actionBtn.setText("Exit Without Saving");
-        actionBtn.setDefaultButton(false);
+        KeyboardNavigation.setDefaultButton(actionBtn, false);
         actionBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: " + DANGER_TEXT + "; "
             + "-fx-border-color: " + DANGER_TEXT + "; -fx-border-radius: 8px; -fx-background-radius: 8px; "
             + "-fx-font-weight: bold; -fx-cursor: hand;");
@@ -252,7 +252,7 @@ public class ConfirmationDialog extends VBox {
     private void hideSaveAndExit() {
         saveAndExitBtn.setVisible(false);
         saveAndExitBtn.setManaged(false);
-        saveAndExitBtn.setDefaultButton(false);
-        actionBtn.setDefaultButton(true);
+        KeyboardNavigation.setDefaultButton(saveAndExitBtn, false);
+        KeyboardNavigation.setDefaultButton(actionBtn, true);
     }
 }

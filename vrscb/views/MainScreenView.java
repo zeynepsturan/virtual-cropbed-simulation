@@ -359,6 +359,7 @@ public class MainScreenView {
         weatherDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
         bedDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
         confirmationDialog.visibleProperty().addListener((obs, oldValue, newValue) -> syncModalBackdrop.run());
+        installOverlayKeyboard();
         actionFeedbackTimeout.setOnFinished(event -> {
             for (Label label : actionFeedbackLabels) {
                 label.setVisible(false);
@@ -623,6 +624,75 @@ public class MainScreenView {
             updateError(message);
             showActionFeedback(message, true);
             return false;
+        }
+    }
+
+    /** The dialog or screen on top that gets the keyboard, or null when the main screen has it. */
+    private Region topOverlay() {
+        for (Region overlay : List.of(confirmationDialog, bedDialog, weatherDialog, plantDialog, welcomeScreen)) {
+            if (overlay.isVisible()) {
+                return overlay;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Keyboard rules while the welcome screen or a dialog is open:
+     * the keys go to it and never to the hidden main screen, Enter presses the focused button
+     * (or the default button of the dialog) and Escape closes the dialog like a click on the backdrop.
+     * When it closes, the focus goes to the dialog below it or back to the page tab.
+     */
+    private void installOverlayKeyboard() {
+        overlayRoot.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            Region overlay = topOverlay();
+            if (overlay == null || overlayRoot.getScene() == null) {
+                return;
+            }
+            Node focused = overlayRoot.getScene().getFocusOwner();
+            boolean focusInside = KeyboardNavigation.contains(overlay, focused);
+            javafx.scene.input.KeyCode code = event.getCode();
+
+            if (code == javafx.scene.input.KeyCode.ESCAPE) {
+                if (overlay != welcomeScreen) {
+                    dismissVisibleModal();
+                }
+                event.consume();
+            } else if (code == javafx.scene.input.KeyCode.ENTER) {
+                if (focusInside && (focused instanceof ButtonBase || focused instanceof TextInputControl)) {
+                    return; // the focused button or text field handles Enter itself
+                }
+                ButtonBase defaultButton = KeyboardNavigation.findDefaultButton(overlay);
+                if (defaultButton != null) {
+                    defaultButton.fire();
+                }
+                event.consume();
+            } else if (!focusInside && code != javafx.scene.input.KeyCode.F11) {
+                KeyboardNavigation.focusInside(overlay);
+                event.consume();
+            }
+        });
+
+        for (Region overlay : List.of(welcomeScreen, plantDialog, weatherDialog, bedDialog, confirmationDialog)) {
+            overlay.visibleProperty().addListener((obs, wasVisible, isVisible) ->
+                javafx.application.Platform.runLater(this::moveFocusToTop));
+        }
+        // At start the welcome screen is on top.
+        javafx.application.Platform.runLater(this::moveFocusToTop);
+    }
+
+    private void moveFocusToTop() {
+        if (overlayRoot.getScene() == null) {
+            return;
+        }
+        Node focused = overlayRoot.getScene().getFocusOwner();
+        Region overlay = topOverlay();
+        if (overlay != null) {
+            if (!KeyboardNavigation.contains(overlay, focused)) {
+                KeyboardNavigation.focusInside(overlay);
+            }
+        } else if (focused == null || !focused.isVisible() || !KeyboardNavigation.contains(mainLayout, focused)) {
+            focusCurrentPageTab();
         }
     }
 

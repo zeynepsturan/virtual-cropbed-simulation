@@ -85,7 +85,7 @@ public class BedCapacityDialog extends VBox {
         cancelBtn.setOnAction(e -> onCancel.run());
 
         okBtn.setPrefSize(84, 30);
-        okBtn.setDefaultButton(true);
+        KeyboardNavigation.setDefaultButton(okBtn, true);
         okBtn.setStyle("-fx-background-color: " + LIME + "; -fx-text-fill: " + BG + "; "
             + "-fx-background-radius: 8px; -fx-font-weight: bold; -fx-cursor: hand;");
         okBtn.setOnAction(e -> apply());

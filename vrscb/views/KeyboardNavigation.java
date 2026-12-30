@@ -13,7 +13,77 @@ import java.util.List;
 
 final class KeyboardNavigation {
 
+    // Marks the button that Enter presses in its dialog. JavaFX's setDefaultButton is not used,
+    // because a scene keeps only one Enter shortcut: with several dialogs, only the last one worked.
+    private static final String DEFAULT_BUTTON = "vrscb.defaultButton";
+
     private KeyboardNavigation() {
+    }
+
+    static void setDefaultButton(ButtonBase button, boolean isDefault) {
+        if (isDefault) {
+            button.getProperties().put(DEFAULT_BUTTON, Boolean.TRUE);
+        } else {
+            button.getProperties().remove(DEFAULT_BUTTON);
+        }
+    }
+
+    /** Returns the visible, enabled default button inside the given screen or dialog, or null. */
+    static ButtonBase findDefaultButton(Parent root) {
+        for (Node node : root.getChildrenUnmodifiable()) {
+            if (!node.isVisible()) {
+                continue;
+            }
+            if (node instanceof ButtonBase button && button.getProperties().containsKey(DEFAULT_BUTTON)
+                && button.isManaged() && !button.isDisabled()) {
+                return button;
+            }
+            if (node instanceof Parent parent) {
+                ButtonBase found = findDefaultButton(parent);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Moves the keyboard focus into a screen or dialog: to its default button, else to its first button. */
+    static void focusInside(Parent root) {
+        ButtonBase target = findDefaultButton(root);
+        if (target == null) {
+            target = findFirstButton(root);
+        }
+        if (target != null) {
+            target.requestFocus();
+        }
+    }
+
+    static boolean contains(Parent root, Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current == root) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ButtonBase findFirstButton(Parent root) {
+        for (Node node : root.getChildrenUnmodifiable()) {
+            if (!node.isVisible()) {
+                continue;
+            }
+            if (node instanceof ButtonBase button && button.isManaged() && !button.isDisabled()) {
+                return button;
+            }
+            if (node instanceof Parent parent) {
+                ButtonBase found = findFirstButton(parent);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     static void installLinear(Parent container, KeyCode previous, KeyCode next) {
